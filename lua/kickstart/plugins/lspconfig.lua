@@ -25,15 +25,15 @@
 -- and elegantly composed help section, `:help lsp-vs-treesitter`
 
 -- Useful status updates for LSP.
-vim.pack.add { 'https://github.com/j-hui/fidget.nvim' }
-require('fidget').setup {}
+vim.pack.add({ "https://github.com/j-hui/fidget.nvim" })
+require("fidget").setup({})
 
 --  This function gets run when an LSP attaches to a particular buffer.
 --    That is to say, every time a new file is opened that is associated with
 --    an lsp (for example, opening `main.rs` is associated with `rust_analyzer`) this
 --    function will be executed to configure the current buffer
-vim.api.nvim_create_autocmd('LspAttach', {
-  group = vim.api.nvim_create_augroup('kickstart-lsp-attach', { clear = true }),
+vim.api.nvim_create_autocmd("LspAttach", {
+  group = vim.api.nvim_create_augroup("kickstart-lsp-attach", { clear = true }),
   callback = function(event)
     -- NOTE: Remember that Lua is a real programming language, and as such it is possible
     -- to define small helper and utility functions so you don't have to repeat yourself.
@@ -41,21 +41,21 @@ vim.api.nvim_create_autocmd('LspAttach', {
     -- In this case, we create a function that lets us more easily define mappings specific
     -- for LSP related items. It sets the mode, buffer and description for us each time.
     local map = function(keys, func, desc, mode)
-      mode = mode or 'n'
-      vim.keymap.set(mode, keys, func, { buffer = event.buf, desc = 'LSP: ' .. desc })
+      mode = mode or "n"
+      vim.keymap.set(mode, keys, func, { buffer = event.buf, desc = "LSP: " .. desc })
     end
 
     -- Rename the variable under your cursor.
     --  Most Language Servers support renaming across files, etc.
-    map('grn', vim.lsp.buf.rename, '[R]e[n]ame')
+    map("grn", vim.lsp.buf.rename, "[R]e[n]ame")
 
     -- Execute a code action, usually your cursor needs to be on top of an error
     -- or a suggestion from your LSP for this to activate.
-    map('gra', vim.lsp.buf.code_action, '[G]oto Code [A]ction', { 'n', 'x' })
+    map("gra", vim.lsp.buf.code_action, "[G]oto Code [A]ction", { "n", "x" })
 
     -- WARN: This is not Goto Definition, this is Goto Declaration.
     --  For example, in C this would take you to the header.
-    map('grD', vim.lsp.buf.declaration, '[G]oto [D]eclaration')
+    map("grD", vim.lsp.buf.declaration, "[G]oto [D]eclaration")
 
     -- The following two autocommands are used to highlight references of the
     -- word under your cursor when your cursor rests there for a little while.
@@ -63,36 +63,60 @@ vim.api.nvim_create_autocmd('LspAttach', {
     --
     -- When you move your cursor, the highlights will be cleared (the second autocommand).
     local client = vim.lsp.get_client_by_id(event.data.client_id)
-    if client and client:supports_method('textDocument/documentHighlight', event.buf) then
-      local highlight_augroup = vim.api.nvim_create_augroup('kickstart-lsp-highlight', { clear = false })
-      vim.api.nvim_create_autocmd({ 'CursorHold', 'CursorHoldI' }, {
+
+    local highlight_augroup = vim.api.nvim_create_augroup("kickstart-lsp-highlight", { clear = false })
+
+    -- Document highlight
+    if client and client:supports_method("textDocument/documentHighlight", event.buf) then
+      vim.api.nvim_create_autocmd({ "CursorHold", "CursorHoldI" }, {
         buffer = event.buf,
         group = highlight_augroup,
         callback = vim.lsp.buf.document_highlight,
       })
 
-      vim.api.nvim_create_autocmd({ 'CursorMoved', 'CursorMovedI' }, {
+      vim.api.nvim_create_autocmd({ "CursorMoved", "CursorMovedI" }, {
         buffer = event.buf,
         group = highlight_augroup,
         callback = vim.lsp.buf.clear_references,
       })
+    end
 
-      vim.api.nvim_create_autocmd('LspDetach', {
-        group = vim.api.nvim_create_augroup('kickstart-lsp-detach', { clear = true }),
-        callback = function(event2)
-          vim.lsp.buf.clear_references()
-          vim.api.nvim_clear_autocmds { group = 'kickstart-lsp-highlight', buffer = event2.buf }
+    -- Automatic LSP hover documentation
+    if client and client:supports_method("textDocument/hover", event.buf) then
+      vim.api.nvim_create_autocmd("CursorHold", {
+        buffer = event.buf,
+        group = highlight_augroup,
+        callback = function()
+          if vim.fn.expand("<cword>") ~= "" then
+            vim.lsp.buf.hover({
+              border = "rounded",
+              silent = true,
+            })
+          end
         end,
       })
     end
+
+    -- Clear references and autocmds when LSP detaches
+    vim.api.nvim_create_autocmd("LspDetach", {
+      group = vim.api.nvim_create_augroup("kickstart-lsp-detach", { clear = true }),
+      callback = function(event2)
+        vim.lsp.buf.clear_references()
+        vim.api.nvim_clear_autocmds({
+          group = highlight_augroup,
+          buffer = event2.buf,
+        })
+      end,
+    })
 
     -- The following code creates a keymap to toggle inlay hints in your
     -- code, if the language server you are using supports them
     --
     -- This may be unwanted, since they displace some of your code
-    if client and client:supports_method('textDocument/inlayHint', event.buf) then
-      map('<leader>th', function() vim.lsp.inlay_hint.enable(not vim.lsp.inlay_hint.is_enabled { bufnr = event.buf }) end,
-        '[T]oggle Inlay [H]ints')
+    if client and client:supports_method("textDocument/inlayHint", event.buf) then
+      map("<leader>th", function()
+        vim.lsp.inlay_hint.enable(not vim.lsp.inlay_hint.is_enabled({ bufnr = event.buf }))
+      end, "[T]oggle Inlay [H]ints")
     end
   end,
 })
@@ -113,7 +137,10 @@ local servers = {
   -- But for many setups, the LSP (`rust_analyzer`) will work just fine
   rust_analyzer = {},
 
-  stylua = {}, -- Used to format Lua code
+  -- NOTE: `stylua` is intentionally NOT an LSP server here. It is a formatter
+  --  and is invoked directly by conform (see conform.lua `lua = { 'stylua' }`),
+  --  which is faster than an LSP round-trip and avoids spawning an extra
+  --  client on every Lua buffer.
 
   -- Special Lua Config, as recommended by neovim help docs
   lua_ls = {
@@ -122,20 +149,29 @@ local servers = {
 
       if client.workspace_folders then
         local path = client.workspace_folders[1].name
-        if path ~= vim.fn.stdpath 'config' and (vim.uv.fs_stat(path .. '/.luarc.json') or vim.uv.fs_stat(path .. '/.luarc.jsonc')) then return end
+        if
+          path ~= vim.fn.stdpath("config")
+          and (vim.uv.fs_stat(path .. "/.luarc.json") or vim.uv.fs_stat(path .. "/.luarc.jsonc"))
+        then
+          return
+        end
       end
 
       local current_settings = client.config.settings --[[@as lspconfig.settings.lua_ls]]
-      client.config.settings.Lua = vim.tbl_deep_extend('force', current_settings.Lua, {
+      client.config.settings.Lua = vim.tbl_deep_extend("force", current_settings.Lua, {
         runtime = {
-          version = 'LuaJIT',
-          path = { 'lua/?.lua', 'lua/?/init.lua' },
+          version = "LuaJIT",
+          path = { "lua/?.lua", "lua/?/init.lua" },
         },
         workspace = {
           checkThirdParty = false,
-          -- NOTE: this is a lot slower and will cause issues when working on your own configuration.
-          --  See https://github.com/neovim/nvim-lspconfig/issues/3189
-          library = vim.api.nvim_get_runtime_file('', true),
+          -- Index ONLY Neovim's own runtime (provides `vim.*` API completion via
+          --  $VIMRUNTIME/lua/vim/_meta). The previous value,
+          --  `vim.api.nvim_get_runtime_file('', true)`, indexed every file of
+          --  every plugin (~tens of MB of sources) and delayed the first usable
+          --  completion by 10+ seconds. To get plugin API completion in a
+          --  project, add an explicit `.luarc.json` with the paths you want.
+          library = { vim.env.VIMRUNTIME },
         },
       })
     end,
@@ -144,31 +180,30 @@ local servers = {
       Lua = {
         format = { enable = false }, -- Disable formatting (formatting is done by stylua)
         completion = {
-          callSnippet = 'Replace',
+          callSnippet = "Replace",
         },
         diagnostics = {
-          globals = { 'vim' },
+          globals = { "vim" },
         },
-
       },
     },
   },
 }
 
-vim.pack.add {
-  'https://github.com/neovim/nvim-lspconfig',
-  'https://github.com/mason-org/mason.nvim',
-  'https://github.com/mason-org/mason-lspconfig.nvim',
-  'https://github.com/WhoIsSethDaniel/mason-tool-installer.nvim',
-}
+vim.pack.add({
+  "https://github.com/neovim/nvim-lspconfig",
+  "https://github.com/mason-org/mason.nvim",
+  "https://github.com/mason-org/mason-lspconfig.nvim",
+  "https://github.com/WhoIsSethDaniel/mason-tool-installer.nvim",
+})
 
 -- Automatically install LSPs and related tools to stdpath for Neovim
-require('mason').setup {}
+require("mason").setup({})
 
 -- Translates between nvim-lspconfig server names and mason.nvim package names (e.g. lua_ls <-> lua-language-server)
-require('mason-lspconfig').setup {
+require("mason-lspconfig").setup({
   automatic_enable = false, -- Change this to true if you want to automatically enable servers that are installed manually (e.g. via :Mason / :MasonInstall)
-}
+})
 
 -- Ensure the servers and tools above are installed
 --
@@ -179,10 +214,14 @@ require('mason-lspconfig').setup {
 -- You can press `g?` for help in this menu.
 local ensure_installed = vim.tbl_keys(servers or {})
 vim.list_extend(ensure_installed, {
-  -- You can add other tools here that you want Mason to install
+  -- Formatters/linters referenced by conform/lint that are not LSP servers:
+  "stylua",
 })
 
-require('mason-tool-installer').setup { ensure_installed = ensure_installed }
+-- `run_on_start = false`: never check/install tools (or touch the network)
+--  during startup. Install or update explicitly with
+--  `:MasonToolsInstall` / `:MasonToolsUpdate`, or manage tools via `:Mason`.
+require("mason-tool-installer").setup({ ensure_installed = ensure_installed, run_on_start = false })
 
 for name, server in pairs(servers) do
   vim.lsp.config(name, server)
