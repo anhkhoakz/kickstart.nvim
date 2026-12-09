@@ -1,15 +1,14 @@
 -- debug.lua
 --
--- Shows how to use the DAP plugin to debug your code.
---
--- Primarily focused on configuring the debugger for Go, but can
--- be extended to other languages as well. That's why it's called
--- kickstart.nvim and not kitchen-sink.nvim ;)
+-- DAP configuration, scoped by the language catalog (`lua/catalog.lua`):
+-- adapters are installed and integrations loaded only for profiles that
+-- declare a `dap` adapter, and the whole stack stays dormant until a
+-- debugging mapping is used.
 
 -- DAP is useful but relatively expensive to initialize.  Keep it dormant until
 -- a debugging mapping is used, so normal editing does not pay its startup cost.
 -- This includes registering the plugins themselves: `vim.pack.add` runs inside
--- `setup_debug()`, so none of the six DAP-related plugins are loaded at startup.
+-- `setup_debug()`, so none of the DAP-related plugins are loaded at startup.
 local did_setup = false
 local function setup_debug()
   if did_setup then
@@ -17,14 +16,30 @@ local function setup_debug()
   end
   did_setup = true
 
-  vim.pack.add({
+  local catalog = require("catalog")
+  local dap_adapters = catalog.dap_adapters()
+
+  -- Adapter-specific integrations, registered only for catalog adapters:
+  -- removing a profile's `dap` entry removes its plugin and setup with it.
+  local integrations = {}
+  local plugins = {
     "https://github.com/mfussenegger/nvim-dap",
     "https://github.com/rcarriga/nvim-dap-ui",
     "https://github.com/nvim-neotest/nvim-nio",
     "https://github.com/mason-org/mason.nvim",
     "https://github.com/jay-babu/mason-nvim-dap.nvim",
-    "https://github.com/leoluz/nvim-dap-go",
-  })
+  }
+  if vim.tbl_contains(dap_adapters, "delve") then
+    plugins[#plugins + 1] = "https://github.com/leoluz/nvim-dap-go"
+    integrations.delve = function()
+      require("dap-go").setup({
+        delve = {
+          detached = true,
+        },
+      })
+    end
+  end
+  vim.pack.add(plugins)
 
   local dap = require("dap")
   local dapui = require("dapui")
@@ -38,12 +53,10 @@ local function setup_debug()
     -- see mason-nvim-dap README for more information
     handlers = {},
 
-    -- You'll need to check that you have the required things installed
-    -- online, please don't ask me how to install them :)
-    ensure_installed = {
-      -- Update this to ensure that you have the debuggers for the langs you want
-      "delve",
-    },
+    -- Adapters to make sure are available, straight from the language
+    -- catalog (declare them on a profile's `dap` field). Install missing
+    -- ones up front with `:Tools install <profile>` if you prefer.
+    ensure_installed = dap_adapters,
   })
 
   -- Dap UI setup
@@ -92,12 +105,13 @@ local function setup_debug()
   dap.listeners.before.event_terminated["dapui_config"] = dapui.close
   dap.listeners.before.event_exited["dapui_config"] = dapui.close
 
-  -- Install golang specific config
-  require("dap-go").setup({
-    delve = {
-      detached = true,
-    },
-  })
+  -- Language-scoped adapter integrations from the catalog.
+  for _, adapter in ipairs(dap_adapters) do
+    local setup = integrations[adapter]
+    if setup then
+      setup()
+    end
+  end
 end
 
 -- Basic debugging keymaps, feel free to change to your liking!

@@ -6,25 +6,13 @@
 -- NOTE: You can also specify a branch or a specific commit
 vim.pack.add({ { src = "https://github.com/nvim-treesitter/nvim-treesitter", version = "main" } })
 
--- Base parsers for everyday editing. Installation is EXPLICIT only: run
---  `:InstallParsers` (or `:TSInstall <name>` / `:TSUpdate`) — nothing is ever
---  downloaded during startup or while editing (plan: no network in normal use).
+-- Parser requirements come from the language catalog (`lua/catalog.lua`) —
+--  one list per language profile, merged here. Installation is EXPLICIT only:
+--  run `:InstallParsers` (or `:TSInstall <name>` / `:TSUpdate`) — nothing is
+--  ever downloaded during startup or while editing (plan: no network in
+--  normal use).
 ---@type string[]
-local parsers = {
-  "bash",
-  "c",
-  "diff",
-  "html",
-  "lua",
-  "luadoc",
-  "markdown",
-  "markdown_inline",
-  "query",
-  "vim",
-  "vimdoc",
-  "python",
-  "toml",
-}
+local parsers = require("catalog").parsers()
 
 vim.api.nvim_create_user_command("InstallParsers", function()
   require("nvim-treesitter").install(parsers)

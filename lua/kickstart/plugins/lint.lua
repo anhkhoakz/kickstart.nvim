@@ -10,9 +10,8 @@ local function try_lint()
   local lint = require("lint")
   if not configured then
     configured = true
-    lint.linters_by_ft = {
-      markdown = { "rumdl" },
-    }
+    -- Which linters run comes from the language catalog (`lua/catalog.lua`).
+    lint.linters_by_ft = require("catalog").linters_by_ft()
   end
   -- Only run the linter in buffers that you can modify in order to
   -- avoid superfluous noise, notably within the handy LSP pop-ups that

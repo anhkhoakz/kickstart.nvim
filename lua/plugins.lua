@@ -1,5 +1,9 @@
 -- Load plugin modules in order.
 
+-- Language catalog profiles (built-in + optional `lua/custom/languages.lua`):
+-- must be registered before the tooling modules below read the catalog.
+require("languages")
+
 require("kickstart.plugins.guess-indent")
 require("kickstart.plugins.gitsigns")
 require("kickstart.plugins.which-key")

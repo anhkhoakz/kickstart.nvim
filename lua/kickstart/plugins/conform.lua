@@ -1,35 +1,35 @@
 -- [[ Formatting ]]
+-- Which formatters run (and for which filetypes) comes from the language
+-- catalog (`lua/catalog.lua`); this module only wires it into conform.
 vim.pack.add({ "https://github.com/stevearc/conform.nvim" })
+
+local catalog = require("catalog")
+local format_filetypes = catalog.format_filetypes()
+local formatters = catalog.formatters_by_ft()
+
 require("conform").setup({
   notify_on_error = false,
   format_on_save = function(bufnr)
-    -- You can specify filetypes to autoformat on save here:
-    local enabled_filetypes = {
-      lua = true,
-      python = true,
-      toml = true,
-    }
-    if enabled_filetypes[vim.bo[bufnr].filetype] then
+    -- Opt-in per language profile (catalog `format_on_save = true`) and only
+    -- when an external formatter is actually configured for the filetype —
+    -- LSP formatting stays available through <leader>f instead.
+    local filetype = vim.bo[bufnr].filetype
+    if format_filetypes[filetype] and formatters[filetype] then
       return { timeout_ms = 500 }
     else
       return nil
     end
   end,
   default_format_opts = {
-    lsp_format = "fallback", -- Use external formatters if configured below, otherwise use LSP formatting. Set to `false` to disable LSP formatting entirely.
+    -- Use external formatters if configured below, otherwise use LSP formatting.
+    -- Set to `false` to disable LSP formatting entirely.
+    lsp_format = "fallback",
   },
-  -- You can also specify external formatters in here.
-  formatters_by_ft = {
-    lua = { "stylua" },
-    rust = { "rustfmt" },
-    -- Conform can also run multiple formatters sequentially
-    python = { "ruff" },
-    toml = { "tombi" },
-    javascript = { "oxlint" },
-    --
-    -- You can use 'stop_after_first' to run the first available formatter from the list
-    -- javascript = { "prettierd", "prettier", stop_after_first = true },
-  },
+  -- Formatter lists come from the catalog. Conform also supports sequential
+  -- formatters and `stop_after_first`, e.g.:
+  --   python = { "isort", "black" },
+  --   javascript = { "prettierd", "prettier", stop_after_first = true },
+  formatters_by_ft = formatters,
 })
 
 vim.keymap.set({ "n", "v" }, "<leader>f", function()
