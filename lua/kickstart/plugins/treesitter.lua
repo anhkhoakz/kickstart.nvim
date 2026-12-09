@@ -41,6 +41,7 @@ local function treesitter_try_attach(buf, language)
   vim.opt.foldenable = true
   vim.opt.foldlevel = 99
   vim.opt.foldlevelstart = 99
+  vim.opt.fillchars = { fold = " " }
 
   -- Check if treesitter indentation is available for this language, and if so enable it
   -- in case there is no indent query, the indentexpr will fallback to the vim's built in one

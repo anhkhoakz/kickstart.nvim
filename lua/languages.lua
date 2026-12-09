@@ -47,21 +47,30 @@ catalog.register({
   format_on_save = true,
 })
 
+-- Shell: `sh` is the filetype Neovim assigns to .sh/.bash buffers (`.zsh`
+-- gets `zsh`); `shfmt` formats and `shellcheck` lints on write — no
+-- format-on-save opt-in, use <leader>f. Both binaries also exist on PATH
+-- via Homebrew; they are listed under `mason` so the ensure list covers them.
 catalog.register({
   name = "shell",
   filetypes = { "bash", "sh", "zsh" },
   parsers = { "bash" },
-  formatters = { shell = { "shfmt" } },
-  linters = { shell = { "shellcheck" } }
+  formatters = { sh = { "shfmt" } },
+  linters = { sh = { "shellcheck" } },
+  mason = { "shfmt", "shellcheck" },
 })
 
--- Markdown: `rumdl` lints on write (async, see `lint.lua`).
+-- Markdown: `rumdl` formats on save (conform's built-in definition:
+-- `rumdl fmt --stdin-filename $FILENAME -`) and lints on write (async, see
+-- `lint.lua`). Both use the same binary from the same `mason` package.
 catalog.register({
   name = "markdown",
   filetypes = { "markdown" },
   parsers = { "markdown", "markdown_inline" },
+  formatters = { markdown = { "rumdl" } },
   linters = { markdown = { "rumdl" } },
   mason = { "rumdl" },
+  format_on_save = true,
 })
 
 catalog.register({
@@ -74,6 +83,7 @@ catalog.register({
   name = "yaml",
   filetypes = { "yaml" },
   parsers = { "yaml" },
+  format_on_save = true,
 })
 
 -- TOML: `tombi` provides LSP diagnostics and formats on save.
@@ -120,6 +130,7 @@ catalog.register({
   filetypes = { "c", "cpp" },
   parsers = { "c" },
   lsp = { "clangd" },
+  format_on_save = true,
 })
 
 -- Neovim runtime files (editing this configuration).
