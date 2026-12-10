@@ -4,7 +4,7 @@
 
 syntax = "LuaJIT"
 
-indent_type  = "Spaces"
+indent_type = "Spaces"
 indent_width = 2
 
 quote_style = "ForceDouble"

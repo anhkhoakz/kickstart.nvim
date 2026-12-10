@@ -1,14 +1,11 @@
--- You can add your own plugins here or in other files in this directory!
---  I promise not to create any merge conflicts in this directory :)
+-- User extensions (plan §4 — extension contract).
 --
--- See the kickstart.nvim README for more information
+-- Explicit requires — the old unordered `vim.fs.dir()` directory scan is
+-- gone. Each module registers its descriptor(s) with `core.plugins` at
+-- import (metadata only); activation is handled by `lua/plugins.lua`.
+--
+-- To add an extension: create `lua/custom/plugins/<name>.lua`, register a
+-- descriptor there (see `lua/core/plugins.lua` for the shape), and require
+-- it from the list below.
 
--- Iterate over all Lua files in the plugins directory and load them.
--- `vim.fs.dir()` iteration order is unspecified and must not be relied upon.
-local plugins_dir = vim.fs.joinpath(vim.fn.stdpath("config"), "lua", "custom", "plugins")
-for file_name, type in vim.fs.dir(plugins_dir, { follow = true }) do
-  if (type == "file" or type == "link") and file_name:match("%.lua$") and file_name ~= "init.lua" then
-    local module = file_name:gsub("%.lua$", "")
-    require("custom.plugins." .. module)
-  end
-end
+require("custom.plugins.better-escape")

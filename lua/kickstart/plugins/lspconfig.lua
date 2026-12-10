@@ -24,132 +24,8 @@
 -- If you're wondering about lsp vs treesitter, you can check out the wonderfully
 -- and elegantly composed help section, `:help lsp-vs-treesitter`
 
+local plugins = require("core.plugins")
 local catalog = require("catalog")
-
--- Useful status updates for LSP.
-vim.pack.add({ "https://github.com/j-hui/fidget.nvim" })
-require("fidget").setup({})
-
--- Clear document highlights and buffer-local autocmds when a client
--- detaches. Registered ONCE here (not from inside LspAttach) so exactly one
--- handler exists no matter how many buffers have attached.
-local highlight_augroup = vim.api.nvim_create_augroup("kickstart-lsp-highlight", { clear = false })
-vim.api.nvim_create_autocmd("LspDetach", {
-  group = vim.api.nvim_create_augroup("kickstart-lsp-detach", { clear = true }),
-  callback = function(event)
-    -- Clear the detached buffer's own highlights (not the current buffer's)
-    -- and remove its CursorHold/CursorMoved autocmds.
-    vim.lsp.util.buf_clear_references(event.buf)
-    vim.api.nvim_clear_autocmds({
-      group = highlight_augroup,
-      buffer = event.buf,
-    })
-  end,
-})
-
---  This function gets run when an LSP attaches to a particular buffer.
---    That is to say, every time a new file is opened that is associated with
---    an lsp (for example, opening `main.rs` is associated with `rust_analyzer`) this
---    function will be executed to configure the current buffer
-vim.api.nvim_create_autocmd("LspAttach", {
-  group = vim.api.nvim_create_augroup("kickstart-lsp-attach", { clear = true }),
-  callback = function(event)
-    -- NOTE: Remember that Lua is a real programming language, and as such it is possible
-    -- to define small helper and utility functions so you don't have to repeat yourself.
-    --
-    -- In this case, we create a function that lets us more easily define mappings specific
-    -- for LSP related items. It sets the mode, buffer and description for us each time.
-    local map = function(keys, func, desc, mode)
-      mode = mode or "n"
-      vim.keymap.set(mode, keys, func, { buffer = event.buf, desc = "LSP: " .. desc })
-    end
-
-    local client = vim.lsp.get_client_by_id(event.data.client_id)
-
-    --- Capability-aware check: only wire what this client can actually do,
-    --- so servers without a capability keep their default behavior.
-    ---@param method string
-    ---@return boolean
-    local function supports(method)
-      return client ~= nil and client:supports_method(method, event.buf)
-    end
-
-    if supports("textDocument/rename") then
-      -- Rename the variable under your cursor.
-      --  Most Language Servers support renaming across files, etc.
-      map("grn", vim.lsp.buf.rename, "[R]e[n]ame")
-    end
-
-    if supports("textDocument/codeAction") then
-      -- Execute a code action, usually your cursor needs to be on top of an error
-      -- or a suggestion from your LSP for this to activate.
-      map("gra", vim.lsp.buf.code_action, "[G]oto Code [A]ction", { "n", "x" })
-    end
-
-    if supports("textDocument/declaration") then
-      -- WARN: This is not Goto Definition, this is Goto Declaration.
-      --  For example, in C this would take you to the header.
-      map("grD", vim.lsp.buf.declaration, "[G]oto [D]eclaration")
-    end
-
-    -- The following autocmds highlight references of the word under your
-    -- cursor when it rests there for a little while.
-    --    See `:help CursorHold` for information about when this is executed
-    --
-    -- When you move your cursor, the highlights will be cleared (the second
-    -- autocmd). The `highlight_augroup` is created once at module level.
-
-    -- Document highlight
-    if supports("textDocument/documentHighlight") then
-      vim.api.nvim_create_autocmd({ "CursorHold", "CursorHoldI" }, {
-        buffer = event.buf,
-        group = highlight_augroup,
-        callback = vim.lsp.buf.document_highlight,
-      })
-
-      vim.api.nvim_create_autocmd({ "CursorMoved", "CursorMovedI" }, {
-        buffer = event.buf,
-        group = highlight_augroup,
-        callback = vim.lsp.buf.clear_references,
-      })
-    end
-
-    -- Automatic LSP hover documentation
-    if supports("textDocument/hover") then
-      vim.api.nvim_create_autocmd("CursorHold", {
-        buffer = event.buf,
-        group = highlight_augroup,
-        callback = function()
-          if vim.fn.expand("<cword>") ~= "" then
-            vim.lsp.buf.hover({
-              border = "rounded",
-              silent = true,
-            })
-          end
-        end,
-      })
-    end
-
-    -- The following code creates a keymap to toggle inlay hints in your
-    -- code, if the language server you are using supports them
-    --
-    -- This may be unwanted, since they displace some of your code
-    if supports("textDocument/inlayHint") then
-      map("<leader>th", function()
-        vim.lsp.inlay_hint.enable(not vim.lsp.inlay_hint.is_enabled({ bufnr = event.buf }))
-      end, "[T]oggle Inlay [H]ints")
-    end
-
-    -- Toggle semantic-token highlighting for this buffer, managed
-    -- independently of the other integrations above.
-    if supports("textDocument/semanticTokens/full") then
-      map("<leader>ts", function()
-        local enabled = vim.lsp.semantic_tokens.is_enabled({ bufnr = event.buf })
-        vim.lsp.semantic_tokens.enable(not enabled, { bufnr = event.buf })
-      end, "[T]oggle [S]emantic Tokens")
-    end
-  end,
-})
 
 -- WHICH servers are enabled comes from the language catalog
 --  (`lua/languages.lua`, extendable via `lua/custom/languages.lua`) — add or
@@ -205,52 +81,36 @@ local servers = {
   },
 }
 
-vim.pack.add({
-  "https://github.com/neovim/nvim-lspconfig",
-  "https://github.com/mason-org/mason.nvim",
-  "https://github.com/mason-org/mason-lspconfig.nvim",
-  "https://github.com/WhoIsSethDaniel/mason-tool-installer.nvim",
-})
+-- Filled by the `mason` descriptor's setup below: `mason-lspconfig` maps
+-- nvim-lspconfig server names to mason.nvim package names (e.g. lua_ls <->
+-- lua-language-server) and needs its plugin loaded first.
+local lspconfig_to_package = {}
 
--- Automatically install LSPs and related tools to stdpath for Neovim
-require("mason").setup({})
-
--- Translates between nvim-lspconfig server names and mason.nvim package names (e.g. lua_ls <-> lua-language-server)
-require("mason-lspconfig").setup({
-  -- Change this to true if you want to automatically enable servers that are
-  -- installed manually (e.g. via :Mason / :MasonInstall)
-  automatic_enable = false,
-})
-
--- Tools for mason-tool-installer: every catalog tool package (formatters,
--- linters, DAP adapters) plus the mason package behind each catalog LSP
--- server. Nothing is installed or checked at startup; install or update
--- explicitly with `:MasonToolsInstall` / `:MasonToolsUpdate` (whole list),
--- `:Tools install|update [profile]` (per profile), or manage tools via
--- `:Mason` (press `g?` for help in that menu).
-local lspconfig_to_package = require("mason-lspconfig").get_mappings().lspconfig_to_package
-local seen, ensure_installed = {}, {}
-local function add_tool(package_name)
-  if package_name and not seen[package_name] then
-    seen[package_name] = true
-    ensure_installed[#ensure_installed + 1] = package_name
+---Every catalog tool package (formatters, linters, DAP adapters) plus the
+---mason package behind each catalog LSP server. Nothing is installed or
+---checked at startup; install or update explicitly with `:MasonToolsInstall`
+---/ `:MasonToolsUpdate` (whole list), `:Tools install|update [profile]` (per
+---profile), or manage tools via `:Mason` (press `g?` for help in that menu).
+---@return string[]
+local function build_ensure_installed()
+  local seen, ensure_installed = {}, {}
+  local function add_tool(package_name)
+    if package_name and not seen[package_name] then
+      seen[package_name] = true
+      ensure_installed[#ensure_installed + 1] = package_name
+    end
   end
+  for _, package_name in ipairs(catalog.mason_packages()) do
+    add_tool(package_name)
+  end
+  for _, server in ipairs(catalog.lsp_servers()) do
+    add_tool(lspconfig_to_package[server])
+  end
+  for _, adapter in ipairs(catalog.dap_adapters()) do
+    add_tool(adapter)
+  end
+  return ensure_installed
 end
-for _, package_name in ipairs(catalog.mason_packages()) do
-  add_tool(package_name)
-end
-for _, server in ipairs(catalog.lsp_servers()) do
-  add_tool(lspconfig_to_package[server])
-end
-for _, adapter in ipairs(catalog.dap_adapters()) do
-  add_tool(adapter)
-end
-
-require("mason-tool-installer").setup({ ensure_installed = ensure_installed, run_on_start = false })
-
--- `:Tools [status|install|update] [profile]` — inspect, install, or update
--- the tools declared by the language catalog, for one profile or all of them.
-local tool_actions = { "status", "install", "update" }
 
 ---@param profile CatalogProfile
 ---@return string[] mason packages backing this profile (tools + LSP + DAP)
@@ -278,6 +138,29 @@ local function matching(list, prefix)
   return vim.tbl_filter(function(item)
     return item:sub(1, #prefix) == prefix
   end, list)
+end
+
+local tool_actions = { "status", "install", "update" }
+
+local function tools_complete(arglead, cmdline, cursorpos)
+  -- Count only completed words: drop the trailing whitespace so a trailing
+  -- empty element does not shift the depth of the word being completed.
+  local prefix = cmdline:sub(1, cursorpos - 1):gsub("%s+$", "")
+  local words = vim.split(prefix, "%s+")
+  local depth = #words - 1
+  if depth == 0 then
+    return matching(tool_actions, arglead)
+  elseif depth == 1 then
+    if vim.tbl_contains(tool_actions, words[2]) then
+      local names = {}
+      for _, profile in ipairs(catalog.list()) do
+        names[#names + 1] = profile.name
+      end
+      return matching(names, arglead)
+    end
+    return matching(tool_actions, arglead)
+  end
+  return {}
 end
 
 ---@param profiles CatalogProfile[]
@@ -354,7 +237,19 @@ end
 
 local tool_handlers = { status = tools_status, install = tools_install, update = tools_update }
 
-vim.api.nvim_create_user_command("Tools", function(cmd)
+---@param action string
+---@param profiles CatalogProfile[]
+local function run_tools(action, profiles)
+  local handler = tool_handlers[action]
+  if not handler then
+    vim.notify("Tools: unknown action '" .. action .. "' (use status, install or update)", vim.log.levels.ERROR)
+    return
+  end
+  handler(profiles)
+end
+
+---@param cmd table
+local function tools_command(cmd)
   local action = cmd.fargs[1] or "status"
   local profiles
   if cmd.fargs[2] then
@@ -367,46 +262,207 @@ vim.api.nvim_create_user_command("Tools", function(cmd)
   else
     profiles = catalog.list()
   end
+  run_tools(action, profiles)
+end
 
-  local handler = tool_handlers[action]
-  if not handler then
-    vim.notify("Tools: unknown action '" .. action .. "' (use status, install or update)", vim.log.levels.ERROR)
-    return
-  end
-  handler(profiles)
-end, {
-  nargs = "*",
-  desc = "Catalog tools: :Tools [status|install|update] [profile]",
-  complete = function(arglead, cmdline, cursorpos)
-    -- Count only completed words: drop the trailing whitespace so a trailing
-    -- empty element does not shift the depth of the word being completed.
-    local prefix = cmdline:sub(1, cursorpos - 1):gsub("%s+$", "")
-    local words = vim.split(prefix, "%s+")
-    local depth = #words - 1
-    if depth == 0 then
-      return matching(tool_actions, arglead)
-    elseif depth == 1 then
-      if vim.tbl_contains(tool_actions, words[2]) then
-        local names = {}
-        for _, profile in ipairs(catalog.list()) do
-          names[#names + 1] = profile.name
-        end
-        return matching(names, arglead)
-      end
-      return matching(tool_actions, arglead)
-    end
-    return {}
+-- [[ Descriptors ]]
+
+-- Useful status updates for LSP.
+plugins.register("fidget", {
+  spec = { "https://github.com/j-hui/fidget.nvim" },
+  events = { "LspAttach" },
+  setup = function()
+    require("fidget").setup({})
   end,
 })
 
--- Enable every catalog server. `vim.lsp.enable` only starts a server when a
--- matching buffer is opened — no LSP process exists until it is needed.
-for _, name in ipairs(catalog.lsp_servers()) do
-  vim.lsp.config(name, servers[name] or {})
-  vim.lsp.enable(name)
-end
+plugins.register("lsp", {
+  spec = { "https://github.com/neovim/nvim-lspconfig" },
+  setup = function()
+    -- Clear document highlights and buffer-local autocmds when a client
+    -- detaches. Registered ONCE here (not from inside LspAttach) so exactly one
+    -- handler exists no matter how many buffers have attached.
+    local highlight_augroup = vim.api.nvim_create_augroup("kickstart-lsp-highlight", { clear = false })
+    vim.api.nvim_create_autocmd("LspDetach", {
+      group = vim.api.nvim_create_augroup("kickstart-lsp-detach", { clear = true }),
+      callback = function(event)
+        -- Clear the detached buffer's own highlights (not the current buffer's)
+        -- and remove its CursorHold/CursorMoved autocmds.
+        vim.lsp.util.buf_clear_references(event.buf)
+        vim.api.nvim_clear_autocmds({
+          group = highlight_augroup,
+          buffer = event.buf,
+        })
+      end,
+    })
+
+    --  This function gets run when an LSP attaches to a particular buffer.
+    --    That is to say, every time a new file is opened that is associated with
+    --    an lsp (for example, opening `main.rs` is associated with `rust_analyzer`) this
+    --    function will be executed to configure the current buffer
+    vim.api.nvim_create_autocmd("LspAttach", {
+      group = vim.api.nvim_create_augroup("kickstart-lsp-attach", { clear = true }),
+      callback = function(event)
+        -- NOTE: Remember that Lua is a real programming language, and as such it is possible
+        -- to define small helper and utility functions so you don't have to repeat yourself.
+        --
+        -- In this case, we create a function that lets us more easily define mappings specific
+        -- for LSP related items. It sets the mode, buffer and description for us each time.
+        local map = function(keys, func, desc, mode)
+          mode = mode or "n"
+          vim.keymap.set(mode, keys, func, { buffer = event.buf, desc = "LSP: " .. desc })
+        end
+
+        local client = vim.lsp.get_client_by_id(event.data.client_id)
+
+        --- Capability-aware check: only wire what this client can actually do,
+        --- so servers without a capability keep their default behavior.
+        ---@param method string
+        ---@return boolean
+        local function supports(method)
+          return client ~= nil and client:supports_method(method, event.buf)
+        end
+
+        if supports("textDocument/rename") then
+          -- Rename the variable under your cursor.
+          --  Most Language Servers support renaming across files, etc.
+          map("grn", vim.lsp.buf.rename, "[R]e[n]ame")
+        end
+
+        if supports("textDocument/codeAction") then
+          -- Execute a code action, usually your cursor needs to be on top of an error
+          -- or a suggestion from your LSP for this to activate.
+          map("gra", vim.lsp.buf.code_action, "[G]oto Code [A]ction", { "n", "x" })
+        end
+
+        if supports("textDocument/declaration") then
+          -- WARN: This is not Goto Definition, this is Goto Declaration.
+          --  For example, in C this would take you to the header.
+          map("grD", vim.lsp.buf.declaration, "[G]oto [D]eclaration")
+        end
+
+        -- The following autocmds highlight references of the word under your
+        -- cursor when it rests there for a little while.
+        --    See `:help CursorHold` for information about when this is executed
+        --
+        -- When you move your cursor, the highlights will be cleared (the second
+        -- autocmd). The `highlight_augroup` is created once per activation.
+
+        -- Document highlight
+        if supports("textDocument/documentHighlight") then
+          vim.api.nvim_create_autocmd({ "CursorHold", "CursorHoldI" }, {
+            buffer = event.buf,
+            group = highlight_augroup,
+            callback = vim.lsp.buf.document_highlight,
+          })
+
+          vim.api.nvim_create_autocmd({ "CursorMoved", "CursorMovedI" }, {
+            buffer = event.buf,
+            group = highlight_augroup,
+            callback = vim.lsp.buf.clear_references,
+          })
+        end
+
+        -- Automatic LSP hover documentation
+        if supports("textDocument/hover") then
+          vim.api.nvim_create_autocmd("CursorHold", {
+            buffer = event.buf,
+            group = highlight_augroup,
+            callback = function()
+              if vim.fn.expand("<cword>") ~= "" then
+                vim.lsp.buf.hover({
+                  border = "rounded",
+                  silent = true,
+                })
+              end
+            end,
+          })
+        end
+
+        -- The following code creates a keymap to toggle inlay hints in your
+        -- code, if the language server you are using supports them
+        --
+        -- This may be unwanted, since they displace some of your code
+        if supports("textDocument/inlayHint") then
+          map("<leader>th", function()
+            vim.lsp.inlay_hint.enable(not vim.lsp.inlay_hint.is_enabled({ bufnr = event.buf }))
+          end, "[T]oggle Inlay [H]ints")
+        end
+
+        -- Toggle semantic-token highlighting for this buffer, managed
+        -- independently of the other integrations above.
+        if supports("textDocument/semanticTokens/full") then
+          map("<leader>ts", function()
+            local enabled = vim.lsp.semantic_tokens.is_enabled({ bufnr = event.buf })
+            vim.lsp.semantic_tokens.enable(not enabled, { bufnr = event.buf })
+          end, "[T]oggle [S]emantic Tokens")
+        end
+      end,
+    })
+
+    -- Enable every catalog server. `vim.lsp.enable` only starts a server when a
+    -- matching buffer is opened — no LSP process exists until it is needed.
+    for _, name in ipairs(catalog.lsp_servers()) do
+      vim.lsp.config(name, servers[name] or {})
+      vim.lsp.enable(name)
+    end
+  end,
+})
+
+-- The mason toolchain is deferred: nothing in it is needed before the UI is
+-- up, and `:Mason` / `:Tools` are stubbed in the meantime so the first
+-- invocation loads it and then replays.
+--
+-- Two triggers, both required:
+--   * `BufReadPre` — `mason.setup()` prepends mason's bin directory to
+--     `$PATH`, and `nvim <file>` reads its first buffer *before* VimEnter.
+--     LSP clients spawn on FileType (also before VimEnter), so without this
+--     trigger mason-installed servers (lua-language-server, …) would not be
+--     executable when the first buffer attaches.
+--   * `VimEnter` — plain `nvim` sessions that read no file still get the
+--     toolchain (and `$PATH`) for later `:e` / `:LspStart`.
+-- Either way our trigger runs before mason-tool-installer's own plugin/
+-- VimEnter handler (registered at flush, during init), so
+-- `run_on_start = false` is in force by the time that handler runs.
+plugins.register("mason", {
+  spec = {
+    "https://github.com/mason-org/mason.nvim",
+    "https://github.com/mason-org/mason-lspconfig.nvim",
+    "https://github.com/WhoIsSethDaniel/mason-tool-installer.nvim",
+  },
+  events = { "BufReadPre", "VimEnter" },
+  cmds = {
+    { name = "Mason" },
+    { name = "Tools", nargs = "*", complete = tools_complete },
+  },
+  setup = function()
+    -- Automatically install LSPs and related tools to stdpath for Neovim
+    require("mason").setup({})
+
+    -- Translates between nvim-lspconfig server names and mason.nvim package names
+    -- (e.g. lua_ls <-> lua-language-server)
+    require("mason-lspconfig").setup({
+      -- Change this to true if you want to automatically enable servers that are
+      -- installed manually (e.g. via :Mason / :MasonInstall)
+      automatic_enable = false,
+    })
+
+    lspconfig_to_package = require("mason-lspconfig").get_mappings().lspconfig_to_package
+
+    require("mason-tool-installer").setup({
+      ensure_installed = build_ensure_installed(),
+      run_on_start = false,
+    })
+
+    vim.api.nvim_create_user_command("Tools", tools_command, {
+      nargs = "*",
+      desc = "Catalog tools: :Tools [status|install|update] [profile]",
+      complete = tools_complete,
+    })
+  end,
+})
 
 -- Exposed for the headless smoke tests (see the phase plan).
-return { ensure_installed = ensure_installed }
+return { ensure_installed = build_ensure_installed }
 
 -- vim: ts=2 sts=2 sw=2 et

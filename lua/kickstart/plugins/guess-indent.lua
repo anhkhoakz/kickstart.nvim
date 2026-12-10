@@ -1,17 +1,17 @@
--- [[ Installing and Configuring Plugins ]]
+-- [[ Guess indent ]]
 --
--- To install a plugin simply call `vim.pack.add` with its git url.
--- This will download the default branch of the plugin, which will usually be `main` or `master`
--- You can also have more advanced specs, which we will talk about later.
---
--- For most plugins its not enough to install them, you also need to call their `.setup()` to start them.
---
--- For example, lets say we want to install `guess-indent.nvim` - a plugin for
--- automatically detecting and setting the indentation.
---
--- We first install it from https://github.com/NMAC427/guess-indent.nvim
--- and then call its `setup()` function to start it with default settings.
-vim.pack.add({ "https://github.com/NMAC427/guess-indent.nvim" })
-require("guess-indent").setup({})
+-- Automatically detects the indentation of a file when it is read.
+-- Deferred to the first BufReadPre so the detection autocmds exist before
+-- any buffer content arrives.
+
+local plugins = require("core.plugins")
+
+plugins.register("guess-indent", {
+  spec = { "https://github.com/NMAC427/guess-indent.nvim" },
+  events = { "BufReadPre" },
+  setup = function()
+    require("guess-indent").setup({})
+  end,
+})
 
 -- vim: ts=2 sts=2 sw=2 et

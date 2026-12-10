@@ -1,8 +1,21 @@
--- Load plugin modules in order.
+-- Plugin lifecycle orchestrator (plan §4 — plugin registry).
+--
+-- Every module below registers its *descriptors* with `core.plugins` at
+-- import: pure metadata (specs, setup function, triggers) — no plugin
+-- requires, keymaps, or autocmds run at import time. The registry then:
+--
+--   1. `flush()` — one `vim.pack.add(..., { load = false })` for all specs.
+--   2. `wire()`  — activates eager descriptors in registration order and
+--      registers triggers (events / filetypes / keys / cmds) for deferred ones.
+--
+-- Order matters only where a descriptor declares `deps`; otherwise the
+-- registration order below is preserved for eager activation.
 
 -- Language catalog profiles (built-in + optional `lua/custom/languages.lua`):
 -- must be registered before the tooling modules below read the catalog.
 require("languages")
+
+local plugins = require("core.plugins")
 
 require("kickstart.plugins.guess-indent")
 require("kickstart.plugins.gitsigns")
@@ -15,33 +28,13 @@ require("kickstart.plugins.lspconfig")
 require("kickstart.plugins.conform")
 require("kickstart.plugins.blink-cmp")
 require("kickstart.plugins.treesitter")
-
--- The following comments only work if you have downloaded the kickstart repo, not just copy pasted the
--- init.lua. If you want these files, they are in the repository, so you can just download them and
--- place them in the correct locations.
-
--- NOTE: Next step on your Neovim journey: Add/Configure additional plugins for Kickstart
---
---  Here are some example plugins that I've included in the Kickstart repository.
---  Uncomment any of the lines below to enable them (you will need to restart nvim).
---
 require("kickstart.plugins.debug")
 require("kickstart.plugins.indent_line")
 require("kickstart.plugins.lint")
 require("kickstart.plugins.autopairs")
 
--- NOTE: You can add your own plugins, configuration, etc. in `lua/custom/plugins/*.lua`.
---
--- For independent modules, uncomment the convenience loader:
+-- User extensions: explicit requires (no directory scan) — see
+-- `lua/custom/plugins/init.lua` for the extension contract.
 require("custom.plugins")
---
--- `custom.plugins` automatically loads files from that directory, but their
--- order is unspecified. If plugins depend on each other, keep them in the same
--- file and put their `vim.pack.add()` and `setup()` calls in the required order.
---
--- If separate modules need a specific order, require them explicitly instead:
--- require 'custom.plugins.colorscheme'
--- require 'custom.plugins.ui'
--- require 'custom.plugins.git'
 
--- vim: ts=2 sts=2 sw=2 et
+plugins.wire()

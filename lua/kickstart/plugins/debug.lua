@@ -7,8 +7,28 @@
 
 -- DAP is useful but relatively expensive to initialize.  Keep it dormant until
 -- a debugging mapping is used, so normal editing does not pay its startup cost.
--- This includes registering the plugins themselves: `vim.pack.add` runs inside
--- `setup_debug()`, so none of the DAP-related plugins are loaded at startup.
+-- `defer_register = true` keeps the specs out of the startup flush entirely:
+-- `vim.pack.add` runs on first activation, so none of the DAP-related plugins
+-- are on 'runtimepath' (or have their plugin/ files sourced) at startup.
+-- The `keys` trigger maps each debugging key to load the plugin, then replays
+-- the key so the real mapping below handles it.
+
+local plugins = require("core.plugins")
+
+-- Specs are computed from the catalog at import (metadata only): the DAP
+-- integration plugin joins the list only while a profile declares it.
+local dap_adapters = require("catalog").dap_adapters()
+local spec = {
+  "https://github.com/mfussenegger/nvim-dap",
+  "https://github.com/rcarriga/nvim-dap-ui",
+  "https://github.com/nvim-neotest/nvim-nio",
+  "https://github.com/mason-org/mason.nvim",
+  "https://github.com/jay-babu/mason-nvim-dap.nvim",
+}
+if vim.tbl_contains(dap_adapters, "delve") then
+  spec[#spec + 1] = "https://github.com/leoluz/nvim-dap-go"
+end
+
 local did_setup = false
 local function setup_debug()
   if did_setup then
@@ -16,21 +36,8 @@ local function setup_debug()
   end
   did_setup = true
 
-  local catalog = require("catalog")
-  local dap_adapters = catalog.dap_adapters()
-
-  -- Adapter-specific integrations, registered only for catalog adapters:
-  -- removing a profile's `dap` entry removes its plugin and setup with it.
   local integrations = {}
-  local plugins = {
-    "https://github.com/mfussenegger/nvim-dap",
-    "https://github.com/rcarriga/nvim-dap-ui",
-    "https://github.com/nvim-neotest/nvim-nio",
-    "https://github.com/mason-org/mason.nvim",
-    "https://github.com/jay-babu/mason-nvim-dap.nvim",
-  }
   if vim.tbl_contains(dap_adapters, "delve") then
-    plugins[#plugins + 1] = "https://github.com/leoluz/nvim-dap-go"
     integrations.delve = function()
       require("dap-go").setup({
         delve = {
@@ -39,7 +46,6 @@ local function setup_debug()
       })
     end
   end
-  vim.pack.add(plugins)
 
   local dap = require("dap")
   local dapui = require("dapui")
@@ -88,11 +94,11 @@ local function setup_debug()
   vim.api.nvim_set_hl(0, "DapStop", { fg = "#ffcc00" })
   local breakpoint_icons = vim.g.have_nerd_font
       and {
-        Breakpoint = "",
-        BreakpointCondition = "",
-        BreakpointRejected = "",
-        LogPoint = "",
-        Stopped = "",
+        Breakpoint = "",
+        BreakpointCondition = "",
+        BreakpointRejected = "",
+        LogPoint = "",
+        Stopped = "",
       }
     or { Breakpoint = "●", BreakpointCondition = "⊜", BreakpointRejected = "⊘", LogPoint = "◆", Stopped = "⭔" }
   for type, icon in pairs(breakpoint_icons) do
@@ -112,35 +118,52 @@ local function setup_debug()
       setup()
     end
   end
+
+  -- Basic debugging keymaps, feel free to change to your liking!
+  vim.keymap.set("n", "<F5>", function()
+    setup_debug()
+    require("dap").continue()
+  end, { desc = "Debug: Start/Continue" })
+  vim.keymap.set("n", "<F1>", function()
+    setup_debug()
+    require("dap").step_into()
+  end, { desc = "Debug: Step Into" })
+  vim.keymap.set("n", "<F2>", function()
+    setup_debug()
+    require("dap").step_over()
+  end, { desc = "Debug: Step Over" })
+  vim.keymap.set("n", "<F3>", function()
+    setup_debug()
+    require("dap").step_out()
+  end, { desc = "Debug: Step Out" })
+  vim.keymap.set("n", "<leader>b", function()
+    setup_debug()
+    require("dap").toggle_breakpoint()
+  end, { desc = "Debug: Toggle Breakpoint" })
+  vim.keymap.set("n", "<leader>B", function()
+    setup_debug()
+    require("dap").set_breakpoint(vim.fn.input("Breakpoint condition: "))
+  end, { desc = "Debug: Set Breakpoint" })
+  -- Toggle to see last session result. Without this, you can't see session output in case of unhandled exception.
+  vim.keymap.set("n", "<F7>", function()
+    setup_debug()
+    require("dapui").toggle()
+  end, { desc = "Debug: See last session result." })
 end
 
--- Basic debugging keymaps, feel free to change to your liking!
-vim.keymap.set("n", "<F5>", function()
-  setup_debug()
-  require("dap").continue()
-end, { desc = "Debug: Start/Continue" })
-vim.keymap.set("n", "<F1>", function()
-  setup_debug()
-  require("dap").step_into()
-end, { desc = "Debug: Step Into" })
-vim.keymap.set("n", "<F2>", function()
-  setup_debug()
-  require("dap").step_over()
-end, { desc = "Debug: Step Over" })
-vim.keymap.set("n", "<F3>", function()
-  setup_debug()
-  require("dap").step_out()
-end, { desc = "Debug: Step Out" })
-vim.keymap.set("n", "<leader>b", function()
-  setup_debug()
-  require("dap").toggle_breakpoint()
-end, { desc = "Debug: Toggle Breakpoint" })
-vim.keymap.set("n", "<leader>B", function()
-  setup_debug()
-  require("dap").set_breakpoint(vim.fn.input("Breakpoint condition: "))
-end, { desc = "Debug: Set Breakpoint" })
--- Toggle to see last session result. Without this, you can't see session output in case of unhandled exception.
-vim.keymap.set("n", "<F7>", function()
-  setup_debug()
-  require("dapui").toggle()
-end, { desc = "Debug: See last session result." })
+plugins.register("debug", {
+  spec = spec,
+  defer_register = true,
+  keys = {
+    { "n", "<F5>" },
+    { "n", "<F1>" },
+    { "n", "<F2>" },
+    { "n", "<F3>" },
+    { "n", "<F7>" },
+    { "n", "<leader>b" },
+    { "n", "<leader>B" },
+  },
+  setup = function()
+    setup_debug()
+  end,
+})

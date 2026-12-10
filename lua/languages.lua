@@ -20,6 +20,7 @@ catalog.register({
   parsers = { "lua", "luadoc" },
   lsp = { "lua_ls" },
   formatters = { lua = { "stylua" } },
+  linters = { lua = { "luacheck" } },
   mason = { "stylua" },
   format_on_save = true,
 })
@@ -31,6 +32,7 @@ catalog.register({
   parsers = { "python" },
   lsp = { "ty" },
   formatters = { python = { "ruff" } },
+  linters = { python = { "ruff" } },
   mason = { "ruff" },
   format_on_save = true,
 })
@@ -77,6 +79,8 @@ catalog.register({
   name = "json",
   filetypes = { "json", "jsonc" },
   parsers = { "json" },
+  formatters = { json = { "oxfmt" }, jsonc = { "oxfmt" } },
+  format_on_save = true,
 })
 
 catalog.register({
@@ -109,7 +113,6 @@ catalog.register({
     javascript = { "oxfmt" },
     typescript = { "oxfmt" },
   },
-  mason = { "oxfmt" },
   format_on_save = true,
 })
 
