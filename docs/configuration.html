@@ -1,0 +1,1589 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kickstart Modular — Neovim Configuration Documentation</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,500&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --primary: #141413;
+    --on-primary: #faf9f5;
+    --charcoal: #30302e;
+    --control-dark: #262624;
+    --canvas: #faf9f5;
+    --surface-card: #f5f4ed;
+    --surface-strong: #e8e6dc;
+    --surface-dark: #141413;
+    --hairline: #dedcd1;
+    --hairline-strong: #c2c0b6;
+    --hairline-dark: #3d3d3a;
+    --ink: #141413;
+    --ink-muted: #5e5d59;
+    --ink-subtle: #87867f;
+    --ink-faint: #b0aea5;
+    --sans: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    --serif: 'Source Serif 4', Georgia, serif;
+    --mono: 'JetBrains Mono', 'SF Mono', monospace;
+  }
+
+  *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    font-family: var(--sans);
+    background: var(--canvas);
+    color: var(--ink);
+    font-size: 17px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ── Navigation ─────────────────────────────────────── */
+  nav {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: var(--canvas);
+    height: 64px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 48px;
+    border-bottom: 1px solid var(--hairline);
+  }
+
+  nav .wordmark {
+    font-family: var(--sans);
+    font-weight: 700;
+    font-size: 15px;
+    letter-spacing: 0.02em;
+    color: var(--ink);
+    text-decoration: none;
+  }
+
+  nav .wordmark span { color: var(--ink-subtle); font-weight: 400; margin: 0 6px; }
+
+  nav .nav-pills {
+    display: flex;
+    gap: 6px;
+    list-style: none;
+  }
+
+  nav .nav-pills a {
+    display: inline-flex;
+    align-items: center;
+    height: 28px;
+    padding: 0 14px;
+    border-radius: 9999px;
+    font-size: 13px;
+    color: var(--ink-muted);
+    text-decoration: none;
+    background: var(--surface-card);
+    border: 1px solid var(--surface-strong);
+    transition: background 0.15s, color 0.15s;
+  }
+
+  nav .nav-pills a:hover, nav .nav-pills a.active {
+    background: var(--surface-strong);
+    color: var(--charcoal);
+  }
+
+  /* ── Hero ────────────────────────────────────────────── */
+  .hero {
+    max-width: 880px;
+    margin: 0 auto;
+    padding: 96px 48px 64px;
+  }
+
+  .hero .eyebrow {
+    font-family: var(--mono);
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--ink-subtle);
+    margin-bottom: 24px;
+  }
+
+  .hero h1 {
+    font-family: var(--sans);
+    font-weight: 700;
+    font-size: 42px;
+    line-height: 47px;
+    letter-spacing: 0;
+    margin-bottom: 24px;
+  }
+
+  .hero h1 em {
+    font-family: var(--serif);
+    font-weight: 400;
+    font-style: normal;
+    font-size: 41px;
+    line-height: 51px;
+    letter-spacing: -0.41px;
+  }
+
+  .hero .meta {
+    display: flex;
+    gap: 24px;
+    font-size: 13px;
+    color: var(--ink-subtle);
+    padding-top: 24px;
+    border-top: 1px solid var(--hairline);
+  }
+
+  .hero .meta a {
+    color: var(--ink-muted);
+    text-decoration: none;
+  }
+  .hero .meta a:hover { text-decoration: underline; }
+
+  /* ── Section chrome ──────────────────────────────────── */
+  .section {
+    max-width: 880px;
+    margin: 0 auto;
+    padding: 0 48px;
+  }
+
+  .section-bar {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 24px 0;
+    border-bottom: 1px solid var(--hairline);
+    margin-bottom: 48px;
+  }
+
+  .section-bar .count {
+    font-family: var(--mono);
+    font-size: 13px;
+    color: var(--ink);
+  }
+
+  .section-bar .label {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--ink-subtle);
+  }
+
+  .section h2 {
+    font-family: var(--sans);
+    font-weight: 700;
+    font-size: 33px;
+    line-height: 37px;
+    margin-bottom: 8px;
+  }
+
+  .section h3 {
+    font-family: var(--sans);
+    font-weight: 700;
+    font-size: 21px;
+    line-height: 27px;
+    margin-bottom: 12px;
+  }
+
+  .section h4 {
+    font-family: var(--sans);
+    font-weight: 700;
+    font-size: 16px;
+    line-height: 21px;
+    margin-bottom: 8px;
+  }
+
+  .section .lead {
+    font-family: var(--serif);
+    font-size: 21px;
+    line-height: 31px;
+    color: var(--ink);
+    margin-bottom: 32px;
+    max-width: 680px;
+  }
+
+  .section p {
+    font-size: 15px;
+    line-height: 22px;
+    color: var(--ink-muted);
+    margin-bottom: 16px;
+    max-width: 680px;
+  }
+
+  /* ── Spacing ─────────────────────────────────────────── */
+  .spacer-lg { height: 80px; }
+  .spacer-xl { height: 96px; }
+
+  /* ── File tree ───────────────────────────────────────── */
+  .file-tree {
+    background: var(--surface-card);
+    border-radius: 12px;
+    padding: 32px;
+    font-family: var(--mono);
+    font-size: 13px;
+    line-height: 1.9;
+    color: var(--ink);
+    margin-bottom: 32px;
+    overflow-x: auto;
+  }
+
+  .file-tree .dir { color: var(--charcoal); font-weight: 600; }
+  .file-tree .comment { color: var(--ink-subtle); }
+  .file-tree .indent { padding-left: 20px; }
+  .file-tree .indent-2 { padding-left: 40px; }
+
+  /* ── Architecture diagram (SVG-style flow) ───────────── */
+  .arch-flow {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    margin-bottom: 48px;
+  }
+
+  .arch-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 16px 0;
+    border-bottom: 1px solid var(--hairline);
+  }
+
+  .arch-row:last-child { border-bottom: none; }
+
+  .arch-num {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--ink-subtle);
+    width: 24px;
+    text-align: right;
+    flex-shrink: 0;
+  }
+
+  .arch-box {
+    background: var(--surface-card);
+    border: 1px solid var(--hairline);
+    border-radius: 8px;
+    padding: 10px 16px;
+    font-family: var(--mono);
+    font-size: 13px;
+    color: var(--charcoal);
+    white-space: nowrap;
+  }
+
+  .arch-box.dark {
+    background: var(--primary);
+    color: var(--on-primary);
+    border-color: var(--primary);
+  }
+
+  .arch-arrow {
+    color: var(--ink-faint);
+    font-size: 14px;
+    flex-shrink: 0;
+  }
+
+  .arch-desc {
+    font-size: 13px;
+    color: var(--ink-subtle);
+    flex: 1;
+  }
+
+  /* ── Cards grid ──────────────────────────────────────── */
+  .card-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 24px;
+    margin-bottom: 48px;
+  }
+
+  .card {
+    background: var(--surface-card);
+    border-radius: 16px;
+    padding: 32px;
+  }
+
+  .card h4 {
+    font-family: var(--sans);
+    font-weight: 700;
+    font-size: 21px;
+    line-height: 27px;
+    margin-bottom: 8px;
+    color: var(--ink);
+  }
+
+  .card p {
+    font-size: 15px;
+    line-height: 22px;
+    color: var(--ink-muted);
+    margin: 0;
+    max-width: none;
+  }
+
+  .card .chip {
+    display: inline-block;
+    font-family: var(--mono);
+    font-size: 11px;
+    background: var(--surface-strong);
+    color: var(--charcoal);
+    border-radius: 4px;
+    padding: 3px 8px;
+    margin-bottom: 12px;
+    letter-spacing: 0.02em;
+  }
+
+  /* ── Plugin table ────────────────────────────────────── */
+  .plugin-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-bottom: 48px;
+    font-size: 15px;
+  }
+
+  .plugin-table th {
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--ink-subtle);
+    text-align: left;
+    padding: 12px 16px 12px 0;
+    border-bottom: 1px solid var(--hairline);
+  }
+
+  .plugin-table td {
+    padding: 14px 16px 14px 0;
+    border-bottom: 1px solid var(--hairline);
+    vertical-align: top;
+    color: var(--ink);
+    font-size: 15px;
+    line-height: 22px;
+  }
+
+  .plugin-table td:first-child {
+    font-family: var(--mono);
+    font-size: 13px;
+    color: var(--charcoal);
+    white-space: nowrap;
+  }
+
+  .plugin-table td .desc {
+    color: var(--ink-muted);
+    font-size: 13px;
+    line-height: 20px;
+  }
+
+  .badge {
+    display: inline-block;
+    font-family: var(--mono);
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    border-radius: 4px;
+    padding: 2px 8px;
+    line-height: 17px;
+  }
+
+  .badge-eager { background: var(--primary); color: var(--on-primary); }
+  .badge-deferred { background: var(--surface-strong); color: var(--charcoal); }
+
+  /* ── Keybinding sections ─────────────────────────────── */
+  .keys-group {
+    margin-bottom: 48px;
+  }
+
+  .keys-group h4 {
+    font-family: var(--sans);
+    font-weight: 700;
+    font-size: 16px;
+    line-height: 21px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--hairline);
+    margin-bottom: 0;
+  }
+
+  .key-row {
+    display: flex;
+    align-items: baseline;
+    gap: 16px;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--hairline);
+  }
+
+  .key-row .keys {
+    font-family: var(--mono);
+    font-size: 13px;
+    color: var(--charcoal);
+    white-space: nowrap;
+    min-width: 200px;
+  }
+
+  .key-row .keys kbd {
+    display: inline-block;
+    font-family: var(--mono);
+    font-size: 12px;
+    background: var(--surface-strong);
+    color: var(--charcoal);
+    border-radius: 4px;
+    padding: 2px 7px;
+    margin-right: 2px;
+    line-height: 1.4;
+  }
+
+  .key-row .desc {
+    font-size: 14px;
+    color: var(--ink-muted);
+  }
+
+  /* ── Language profiles ───────────────────────────────── */
+  .lang-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+    margin-bottom: 48px;
+  }
+
+  .lang-card {
+    background: var(--surface-card);
+    border-radius: 10px;
+    padding: 20px 24px;
+  }
+
+  .lang-card .lang-name {
+    font-family: var(--mono);
+    font-weight: 600;
+    font-size: 14px;
+    color: var(--ink);
+    margin-bottom: 8px;
+  }
+
+  .lang-card .lang-tools {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--ink-muted);
+    line-height: 1.8;
+  }
+
+  .lang-card .lang-tools span {
+    display: inline-block;
+    background: var(--surface-strong);
+    border-radius: 4px;
+    padding: 1px 6px;
+    margin: 1px 2px 1px 0;
+    font-size: 11px;
+    color: var(--charcoal);
+  }
+
+  /* ── Code blocks ─────────────────────────────────────── */
+  .code-block {
+    background: var(--primary);
+    color: var(--on-primary);
+    border-radius: 10px;
+    padding: 24px 28px;
+    font-family: var(--mono);
+    font-size: 13px;
+    line-height: 1.7;
+    overflow-x: auto;
+    margin-bottom: 32px;
+    margin-top: 16px;
+  }
+
+  .code-block .comment { color: #87867f; }
+  .code-block .keyword { color: #c2c0b6; }
+
+  /* ── Callout ─────────────────────────────────────────── */
+  .callout {
+    background: var(--surface-card);
+    border-radius: 12px;
+    padding: 24px 28px;
+    margin-bottom: 32px;
+  }
+
+  .callout p {
+    font-family: var(--serif);
+    font-size: 17px;
+    line-height: 26px;
+    color: var(--ink);
+    margin: 0;
+    max-width: none;
+  }
+
+  .callout strong { font-weight: 600; }
+
+  /* ── Descriptor shape ────────────────────────────────── */
+  .descriptor {
+    background: var(--surface-card);
+    border-radius: 12px;
+    padding: 32px;
+    margin-bottom: 32px;
+  }
+
+  .descriptor pre {
+    font-family: var(--mono);
+    font-size: 13px;
+    line-height: 1.8;
+    color: var(--ink);
+    overflow-x: auto;
+    white-space: pre;
+  }
+
+  .descriptor pre .comment { color: var(--ink-subtle); }
+
+  /* ── Dark band ───────────────────────────────────────── */
+  .dark-band {
+    background: var(--surface-dark);
+    color: var(--on-primary);
+    margin-top: 80px;
+    padding: 80px 48px;
+  }
+
+  .dark-band .inner {
+    max-width: 880px;
+    margin: 0 auto;
+  }
+
+  .dark-band h2 {
+    font-family: var(--sans);
+    font-weight: 700;
+    font-size: 33px;
+    line-height: 37px;
+    color: var(--on-primary);
+    margin-bottom: 8px;
+  }
+
+  .dark-band h2 em {
+    font-family: var(--serif);
+    font-weight: 400;
+    font-style: normal;
+    font-size: 33px;
+  }
+
+  .dark-band .lead {
+    font-family: var(--serif);
+    font-size: 21px;
+    line-height: 31px;
+    color: var(--ink-subtle);
+    margin-bottom: 40px;
+    max-width: 600px;
+  }
+
+  .dark-band .dark-cards {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 24px;
+    margin-bottom: 40px;
+  }
+
+  .dark-card {
+    border-top: 1px solid var(--hairline-dark);
+    padding-top: 20px;
+  }
+
+  .dark-card h4 {
+    font-family: var(--sans);
+    font-weight: 700;
+    font-size: 16px;
+    color: var(--on-primary);
+    margin-bottom: 8px;
+  }
+
+  .dark-card p {
+    font-family: var(--serif);
+    font-size: 15px;
+    line-height: 22px;
+    color: var(--ink-subtle);
+    margin: 0;
+    max-width: none;
+  }
+
+  .dark-band .footer-line {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-top: 32px;
+    border-top: 1px solid var(--hairline-dark);
+  }
+
+  .dark-band .footer-line p {
+    font-size: 13px;
+    color: var(--ink-faint);
+    margin: 0;
+  }
+
+  .dark-band .footer-line a {
+    color: var(--ink-subtle);
+    text-decoration: none;
+    font-size: 13px;
+  }
+
+  .dark-band .footer-line a:hover { color: var(--on-primary); }
+
+  /* ── Toggle section (details/summary) ────────────────── */
+  details {
+    border-bottom: 1px solid var(--hairline);
+    padding: 16px 0;
+  }
+
+  details summary {
+    font-family: var(--sans);
+    font-weight: 700;
+    font-size: 16px;
+    cursor: pointer;
+    list-style: none;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  details summary::-webkit-details-marker { display: none; }
+
+  details summary::after {
+    content: '+';
+    font-size: 20px;
+    color: var(--ink-subtle);
+    transition: transform 0.2s;
+  }
+
+  details[open] summary::after {
+    transform: rotate(45deg);
+  }
+
+  details .detail-body {
+    padding-top: 12px;
+  }
+
+  details .detail-body p {
+    font-size: 15px;
+    line-height: 22px;
+    color: var(--ink-muted);
+    margin-bottom: 12px;
+  }
+
+  details .detail-body ul {
+    list-style: none;
+    padding: 0;
+  }
+
+  details .detail-body li {
+    font-size: 15px;
+    line-height: 22px;
+    color: var(--ink-muted);
+    padding: 6px 0;
+    padding-left: 20px;
+    position: relative;
+  }
+
+  details .detail-body li::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 13px;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--hairline-strong);
+  }
+
+  /* ── Tabs ────────────────────────────────────────────── */
+  .tabs {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 24px;
+    border-bottom: 1px solid var(--hairline);
+    padding-bottom: 0;
+  }
+
+  .tab-btn {
+    font-family: var(--sans);
+    font-size: 13px;
+    font-weight: 600;
+    padding: 8px 16px;
+    border-radius: 8px 8px 0 0;
+    background: transparent;
+    border: none;
+    border-bottom: 2px solid transparent;
+    color: var(--ink-subtle);
+    cursor: pointer;
+    transition: color 0.15s, border-color 0.15s;
+    margin-bottom: -1px;
+  }
+
+  .tab-btn:hover { color: var(--ink-muted); }
+
+  .tab-btn.active {
+    color: var(--ink);
+    border-bottom-color: var(--ink);
+  }
+
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+
+  /* ── Inline code ─────────────────────────────────────── */
+  code {
+    font-family: var(--mono);
+    font-size: 13px;
+    background: var(--surface-strong);
+    color: var(--charcoal);
+    border-radius: 4px;
+    padding: 2px 6px;
+  }
+
+  /* ── Responsive ──────────────────────────────────────── */
+  @media (max-width: 1023px) {
+    .card-grid { grid-template-columns: 1fr; }
+    .lang-grid { grid-template-columns: repeat(2, 1fr); }
+    .dark-band .dark-cards { grid-template-columns: 1fr; }
+  }
+
+  @media (max-width: 767px) {
+    nav { padding: 0 20px; }
+    nav .nav-pills { display: none; }
+    .hero { padding: 64px 20px 40px; }
+    .hero h1 { font-size: 32px; line-height: 38px; }
+    .hero h1 em { font-size: 31px; line-height: 38px; }
+    .section { padding: 0 20px; }
+    .lang-grid { grid-template-columns: 1fr; }
+    .dark-band { padding: 48px 20px; }
+    .key-row { flex-direction: column; gap: 4px; }
+    .key-row .keys { min-width: 0; }
+    .arch-row { flex-wrap: wrap; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════════════════════ -->
+<!-- NAVIGATION                                              -->
+<!-- ═══════════════════════════════════════════════════════ -->
+<nav>
+  <a href="#" class="wordmark">NVIM <span>—</span> MODULAR</a>
+  <ul class="nav-pills">
+    <li><a href="#overview">Overview</a></li>
+    <li><a href="#architecture">Architecture</a></li>
+    <li><a href="#plugins">Plugins</a></li>
+    <li><a href="#keymaps">Keymaps</a></li>
+    <li><a href="#languages">Languages</a></li>
+    <li><a href="#commands">Commands</a></li>
+  </ul>
+</nav>
+
+<!-- ═══════════════════════════════════════════════════════ -->
+<!-- HERO                                                    -->
+<!-- ═══════════════════════════════════════════════════════ -->
+<header class="hero">
+  <p class="eyebrow">Neovim Configuration</p>
+  <h1>Kickstart Modular<br><em>A modular, catalog-driven Neovim setup built on vim.pack</em></h1>
+  <div class="meta">
+    <span>Based on kickstart.nvim</span>
+    <span>·</span>
+    <span>26 Lua modules</span>
+    <span>·</span>
+    <a href="https://github.com/nvim-lua/kickstart.nvim">Upstream repo</a>
+  </div>
+</header>
+
+<!-- ═══════════════════════════════════════════════════════ -->
+<!-- OVERVIEW                                                -->
+<!-- ═══════════════════════════════════════════════════════ -->
+<div class="spacer-lg"></div>
+
+<section class="section" id="overview">
+  <div class="section-bar">
+    <span class="count">01</span>
+    <span class="label">Overview</span>
+  </div>
+
+  <h2>What this configuration does</h2>
+  <p class="lead">
+    A single-file Neovim configuration split into focused Lua modules — options, keymaps, plugin lifecycle, and a language catalog that drives every tool adapter.
+  </p>
+
+  <div class="callout">
+    <p>
+      <strong>The core idea:</strong> every language's tooling (LSP, formatter, linter, Treesitter parser, DAP adapter) is declared once in a catalog. Tool adapters read from the catalog and never declare language metadata themselves.
+    </p>
+  </div>
+
+  <div class="card-grid">
+    <div class="card">
+      <span class="chip">vim.pack</span>
+      <h4>Zero external dependencies</h4>
+      <p>Uses Neovim's built-in <code>vim.pack</code> plugin manager — no lazy.nvim, no packer. One <code>vim.pack.add()</code> call registers all plugins.</p>
+    </div>
+    <div class="card">
+      <span class="chip">Lazy loading</span>
+      <h4>Deferred by design</h4>
+      <p>Expensive plugins (DAP, LuaSnip, blink.cmp) stay off the runtimepath until triggered by events, keymaps, or filetypes. Startup stays fast.</p>
+    </div>
+    <div class="card">
+      <span class="chip">Catalog</span>
+      <h4>Single source of truth</h4>
+      <p>10 language profiles declare filetypes, LSP servers, formatters, linters, parsers, and DAP adapters. Add a language by registering one profile.</p>
+    </div>
+    <div class="card">
+      <span class="chip">Registry</span>
+      <h4>Descriptor lifecycle</h4>
+      <p>Plugins register descriptors at import (metadata only). A <code>flush()</code> + <code>wire()</code> cycle activates eager plugins and triggers deferred ones.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════ -->
+<!-- ARCHITECTURE                                            -->
+<!-- ═══════════════════════════════════════════════════════ -->
+<div class="spacer-lg"></div>
+
+<section class="section" id="architecture">
+  <div class="section-bar">
+    <span class="count">02</span>
+    <span class="label">Architecture</span>
+  </div>
+
+  <h2>How modules load</h2>
+  <p class="lead">
+    Four files load in sequence at startup, then the plugin registry wires eager and deferred descriptors.
+  </p>
+
+  <div class="arch-flow">
+    <div class="arch-row">
+      <span class="arch-num">01</span>
+      <span class="arch-box">init.lua</span>
+      <span class="arch-arrow">→</span>
+      <span class="arch-desc">Entry point. Requires four modules in order.</span>
+    </div>
+    <div class="arch-row">
+      <span class="arch-num">02</span>
+      <span class="arch-box">options.lua</span>
+      <span class="arch-desc">Leader key, editor options, clipboard, diagnostics defaults.</span>
+    </div>
+    <div class="arch-row">
+      <span class="arch-num">03</span>
+      <span class="arch-box">keymaps.lua</span>
+      <span class="arch-desc">Global keymaps, window navigation, yank highlight, diagnostic config.</span>
+    </div>
+    <div class="arch-row">
+      <span class="arch-num">04</span>
+      <span class="arch-box">pack.lua</span>
+      <span class="arch-desc">vim.pack build hooks for LuaSnip (jsregexp) and nvim-treesitter (TSUpdate).</span>
+    </div>
+    <div class="arch-row">
+      <span class="arch-num">05</span>
+      <span class="arch-box dark">plugins.lua</span>
+      <span class="arch-desc">Requires <code>languages.lua</code> → 15 kickstart modules → <code>custom/plugins</code> → calls <code>plugins.wire()</code>.</span>
+    </div>
+    <div class="arch-row">
+      <span class="arch-num">06</span>
+      <span class="arch-box">core/plugins.lua</span>
+      <span class="arch-desc">Registry: <code>flush()</code> adds all specs to vim.pack, <code>wire()</code> activates eager + triggers deferred.</span>
+    </div>
+  </div>
+
+  <h3>File tree</h3>
+  <div class="file-tree">
+<span class="dir">~/.config/nvim/</span>
+├── init.lua                          <span class="comment">— entry point</span>
+├── <span class="dir">lua/</span>
+│   ├── options.lua                   <span class="comment">— editor options</span>
+│   ├── keymaps.lua                   <span class="comment">— global keymaps & diagnostics</span>
+│   ├── pack.lua                      <span class="comment">— vim.pack build hooks</span>
+│   ├── plugins.lua                   <span class="comment">— plugin lifecycle orchestrator</span>
+│   ├── languages.lua                 <span class="comment">— 10 built-in language profiles</span>
+│   ├── catalog.lua                   <span class="comment">— catalog API (register, list, queries)</span>
+│   ├── <span class="dir">core/</span>
+│   │   └── plugins.lua               <span class="comment">— descriptor registry & activation</span>
+│   ├── <span class="dir">kickstart/plugins/</span>
+│   │   ├── blink-cmp.lua             <span class="comment">— completion + snippet engine</span>
+│   │   ├── colorscheme.lua           <span class="comment">— onedark.nvim (eager)</span>
+│   │   ├── conform.lua               <span class="comment">— formatting via conform (eager)</span>
+│   │   ├── debug.lua                 <span class="comment">— DAP + dap-ui (deferred)</span>
+│   │   ├── gitsigns.lua              <span class="comment">— git signs & hunk keymaps (deferred)</span>
+│   │   ├── guess-indent.lua          <span class="comment">— auto-detect indent (deferred)</span>
+│   │   ├── indent_line.lua           <span class="comment">— indent guides (deferred)</span>
+│   │   ├── lint.lua                  <span class="comment">— nvim-lint on BufWritePost</span>
+│   │   ├── lspconfig.lua             <span class="comment">— LSP, Mason, :Tools command</span>
+│   │   ├── mini.lua                  <span class="comment">— statusline, ai, surround (eager)</span>
+│   │   ├── autopairs.lua             <span class="comment">— auto pairs (deferred)</span>
+│   │   ├── snacks.lua                <span class="comment">— dashboard, picker, explorer (eager)</span>
+│   │   ├── todo-comments.lua         <span class="comment">— TODO/FIXME highlighting</span>
+│   │   ├── treesitter.lua            <span class="comment">— parser attach (deferred)</span>
+│   │   └── which-key.lua             <span class="comment">— keybinding hints (deferred)</span>
+│   ├── <span class="dir">custom/</span>
+│   │   ├── <span class="dir">plugins/</span>
+│   │   │   ├── init.lua              <span class="comment">— extension contract</span>
+│   │   │   └── better-escape.lua     <span class="comment">— fast insert-mode escape</span>
+│   │   └── languages.lua             <span class="comment">— optional user language profiles</span>
+│   └── <span class="dir">kickstart/</span>
+│       └── health.lua                <span class="comment">— :checkhealth integration</span>
+  </div>
+
+  <h3>Plugin lifecycle</h3>
+  <p>Each plugin module registers a <em>descriptor</em> — pure metadata with no side effects at import time. The registry then flushes all specs into <code>vim.pack</code> in one batch, activates eager plugins in registration order, and wires autocmd/key/cmd triggers for deferred plugins.</p>
+
+  <div class="descriptor">
+    <pre><span class="comment">-- Descriptor shape (only spec is required):</span>
+{
+  spec       = { "https://github.com/..." },  <span class="comment">-- vim.pack spec</span>
+  setup      = function() end,                <span class="comment">-- config, run once on activation</span>
+  deps       = { "name" },                    <span class="comment">-- activate these first</span>
+  events     = { "BufReadPre" },              <span class="comment">-- autocmd event trigger</span>
+  filetypes  = { "lua" },                     <span class="comment">-- FileType trigger</span>
+  keys       = { { "n", "&lt;F5&gt;" } },           <span class="comment">-- keymap trigger (then replay)</span>
+  cmds       = { "Mason" },                   <span class="comment">-- command trigger (then replay)</span>
+  defer_register = true,                      <span class="comment">-- spec added only on activation</span>
+}</pre>
+  </div>
+
+  <div class="callout">
+    <p><strong>Deferred registration</strong> keeps a plugin entirely off <code>'runtimepath'</code> until first activation. This is used for nvim-treesitter, LuaSnip, blink.cmp, gitsigns, and the DAP stack — the most expensive plugins never touch startup.</p>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════ -->
+<!-- PLUGINS                                                 -->
+<!-- ═══════════════════════════════════════════════════════ -->
+<div class="spacer-lg"></div>
+
+<section class="section" id="plugins">
+  <div class="section-bar">
+    <span class="count">03</span>
+    <span class="label">Plugins</span>
+  </div>
+
+  <h2>Plugin inventory</h2>
+  <p class="lead">
+    20 plugins across eager, event-deferred, and fully deferred categories. Eager plugins load at startup; deferred ones activate on the first matching trigger.
+  </p>
+
+  <div class="tabs">
+    <button class="tab-btn active" data-tab="all">All</button>
+    <button class="tab-btn" data-tab="eager">Eager</button>
+    <button class="tab-btn" data-tab="deferred">Deferred</button>
+  </div>
+
+  <div class="tab-panel active" data-panel="all">
+    <table class="plugin-table">
+      <thead>
+        <tr>
+          <th>Plugin</th>
+          <th>Category</th>
+          <th>Load strategy</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>onedark.nvim</td>
+          <td>Colorscheme</td>
+          <td><span class="badge badge-eager">Eager</span> <span class="desc">Applied during startup before anything renders</span></td>
+        </tr>
+        <tr>
+          <td>snacks.nvim</td>
+          <td>Workspace UI</td>
+          <td><span class="badge badge-eager">Eager</span> <span class="desc">Dashboard, picker, explorer, notifier, terminal — all picker keymaps registered here</span></td>
+        </tr>
+        <tr>
+          <td>mini.nvim</td>
+          <td>UI + Editing</td>
+          <td><span class="badge badge-eager">Eager</span> <span class="desc">Statusline, icons, ai textobjects, surround</span></td>
+        </tr>
+        <tr>
+          <td>conform.nvim</td>
+          <td>Formatting</td>
+          <td><span class="badge badge-eager">Eager</span> <span class="desc">Format-on-save must be armed before first write</span></td>
+        </tr>
+        <tr>
+          <td>nvim-lspconfig</td>
+          <td>LSP</td>
+          <td><span class="badge badge-eager">Eager</span> <span class="desc">All catalog servers enabled via vim.lsp.enable()</span></td>
+        </tr>
+        <tr>
+          <td>fidget.nvim</td>
+          <td>LSP</td>
+          <td><span class="badge badge-deferred">LspAttach</span> <span class="desc">LSP status notifications</span></td>
+        </tr>
+        <tr>
+          <td>mason.nvim + lspconfig + tool-installer</td>
+          <td>Toolchain</td>
+          <td><span class="badge badge-deferred">BufReadPre / VimEnter</span> <span class="desc">PATH prepended on first file read; :Mason and :Tools stubbed until then</span></td>
+        </tr>
+        <tr>
+          <td>nvim-lint</td>
+          <td>Linting</td>
+          <td><span class="badge badge-eager">Eager</span> <span class="desc">Only registers BufWritePost autocmd — lint runs on first write</span></td>
+        </tr>
+        <tr>
+          <td>nvim-treesitter</td>
+          <td>Syntax</td>
+          <td><span class="badge badge-deferred">BufReadPre / FileType</span> <span class="desc">defer_register — off runtimepath until first buffer read</span></td>
+        </tr>
+        <tr>
+          <td>blink.cmp + LuaSnip</td>
+          <td>Completion</td>
+          <td><span class="badge badge-deferred">InsertEnter</span> <span class="desc">defer_register — LuaSnip's _setup() is the most expensive startup cost</span></td>
+        </tr>
+        <tr>
+          <td>gitsigns.nvim</td>
+          <td>Git</td>
+          <td><span class="badge badge-deferred">BufReadPre / BufNewFile / BufWritePost</span> <span class="desc">defer_register — own plugin/ file costs ~3ms</span></td>
+        </tr>
+        <tr>
+          <td>nvim-dap + dap-ui + mason-nvim-dap</td>
+          <td>Debugging</td>
+          <td><span class="badge badge-deferred">F5/F1/F2/F3/F7/&lt;leader&gt;b/B</span> <span class="desc">defer_register — fully dormant until a debug mapping is used</span></td>
+        </tr>
+        <tr>
+          <td>which-key.nvim</td>
+          <td>UX</td>
+          <td><span class="badge badge-deferred">VimEnter</span> <span class="desc">Runs before which-key's own plugin/ timer to keep config</span></td>
+        </tr>
+        <tr>
+          <td>guess-indent.nvim</td>
+          <td>Editing</td>
+          <td><span class="badge badge-deferred">BufReadPre</span> <span class="desc">Detection autocmds before first buffer</span></td>
+        </tr>
+        <tr>
+          <td>indent-blankline.nvim</td>
+          <td>UI</td>
+          <td><span class="badge badge-deferred">BufReadPre</span> <span class="desc">On runtimepath — after/plugin/commands.lua must be sourced</span></td>
+        </tr>
+        <tr>
+          <td>todo-comments.nvim</td>
+          <td>UX</td>
+          <td><span class="badge badge-deferred">BufReadPre</span> <span class="desc">Highlights TODO/FIXME in buffers with content</span></td>
+        </tr>
+        <tr>
+          <td>nvim-autopairs</td>
+          <td>Editing</td>
+          <td><span class="badge badge-deferred">InsertEnter</span> <span class="desc">Insert-mode pairs only needed while typing</span></td>
+        </tr>
+        <tr>
+          <td>better-escape.nvim</td>
+          <td>Editing</td>
+          <td><span class="badge badge-deferred">InsertEnter</span> <span class="desc">User extension — fast insert-mode escape sequence</span></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="tab-panel" data-panel="eager">
+    <table class="plugin-table">
+      <thead>
+        <tr><th>Plugin</th><th>Purpose</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>onedark.nvim</td><td><span class="desc">Visual foundation — "darker" style, applied before render</span></td></tr>
+        <tr><td>snacks.nvim</td><td><span class="desc">Dashboard, fuzzy picker, file explorer, notifier, terminal, git integration</span></td></tr>
+        <tr><td>mini.nvim</td><td><span class="desc">Statusline, icon layer, ai textobjects, surround, mini.icons</span></td></tr>
+        <tr><td>conform.nvim</td><td><span class="desc">Format-on-save, <code>&lt;leader&gt;f</code> manual format, external formatter dispatch</span></td></tr>
+        <tr><td>nvim-lspconfig</td><td><span class="desc">LSP attach keymaps, document highlight, hover, inlay hints, semantic tokens</span></td></tr>
+        <tr><td>nvim-lint</td><td><span class="desc">BufWritePost autocmd only — lint runs async after writes</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="tab-panel" data-panel="deferred">
+    <table class="plugin-table">
+      <thead>
+        <tr><th>Plugin</th><th>Trigger</th><th>Notes</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>blink.cmp + LuaSnip</td><td>InsertEnter</td><td><span class="desc">defer_register; blink stays on rtp for vim.lsp.config capabilities</span></td></tr>
+        <tr><td>nvim-treesitter</td><td>BufReadPre / FileType</td><td><span class="desc">defer_register; :InstallParsers installs on demand</span></td></tr>
+        <tr><td>gitsigns</td><td>BufReadPre / BufNewFile / BufWritePost</td><td><span class="desc">defer_register; own plugin/ costs ~3ms</span></td></tr>
+        <tr><td>DAP stack</td><td>F5/F1/F2/F3/F7/&lt;leader&gt;b/B</td><td><span class="desc">defer_register; nvim-dap, dap-ui, mason-nvim-dap, nvim-dap-go</span></td></tr>
+        <tr><td>mason + mason-lspconfig + tool-installer</td><td>BufReadPre / VimEnter / :Mason / :Tools</td><td><span class="desc">Two triggers: BufReadPre for PATH, VimEnter for empty sessions</span></td></tr>
+        <tr><td>which-key</td><td>VimEnter</td><td><span class="desc">Config wins over plugin/ file's 500ms timer</span></td></tr>
+        <tr><td>guess-indent</td><td>BufReadPre</td><td><span class="desc">Detection autocmds before first buffer</span></td></tr>
+        <tr><td>indent-blankline</td><td>BufReadPre</td><td><span class="desc">On rtp for after/plugin/commands.lua</span></td></tr>
+        <tr><td>todo-comments</td><td>BufReadPre</td><td><span class="desc">Deferred — only needed for buffers with content</span></td></tr>
+        <tr><td>nvim-autopairs</td><td>InsertEnter</td><td><span class="desc">Insert-mode only</span></td></tr>
+        <tr><td>better-escape</td><td>InsertEnter</td><td><span class="desc">User extension</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════ -->
+<!-- KEYMAPS                                                 -->
+<!-- ═══════════════════════════════════════════════════════ -->
+<div class="spacer-lg"></div>
+
+<section class="section" id="keymaps">
+  <div class="section-bar">
+    <span class="count">04</span>
+    <span class="label">Keymaps</span>
+  </div>
+
+  <h2>Keybinding reference</h2>
+  <p class="lead">
+    Leader is <code>&lt;space&gt;</code>. Groups are shown by which-key when pressed.
+  </p>
+
+  <div class="keys-group">
+    <h4>Picker &amp; Search &nbsp;&nbsp;<code>&lt;leader&gt;s</code></h4>
+    <div class="key-row">
+      <span class="keys"><kbd>&lt;leader&gt;</kbd><kbd>s</kbd><kbd>h</kbd></span>
+      <span class="desc">Search help</span>
+    </div>
+    <div class="key-row">
+      <span class="keys"><kbd>&lt;leader&gt;</kbd><kbd>s</kbd><kbd>k</kbd></span>
+      <span class="desc">Search keymaps</span>
+    </div>
+    <div class="key-row">
+      <span class="keys"><kbd>&lt;leader&gt;</kbd><kbd>s</kbd><kbd>f</kbd></span>
+      <span class="desc">Search files</span>
+    </div>
+    <div class="key-row">
+      <span class="keys"><kbd>&lt;leader&gt;</kbd><kbd>s</kbd><kbd>s</kbd></span>
+      <span class="desc">Search select picker (all sources)</span>
+    </div>
+    <div class="key-row">
+      <span class="keys"><kbd>&lt;leader&gt;</kbd><kbd>s</kbd><kbd>w</kbd></span>
+      <span class="desc">Search current word (normal + visual)</span>
+    </div>
+    <div class="key-row">
+      <span class="keys"><kbd>&lt;leader&gt;</kbd><kbd>s</kbd><kbd>g</kbd></span>
+      <span class="desc">Grep search</span>
+    </div>
+    <div class="key-row">
+      <span class="keys"><kbd>&lt;leader&gt;</kbd><kbd>s</kbd><kbd>d</kbd></span>
+      <span class="desc">Search diagnostics</span>
+    </div>
+    <div class="key-row">
+      <span class="keys"><kbd>&lt;leader&gt;</kbd><kbd>s</kbd><kbd>r</kbd></span>
+      <span class="desc">Resume last search</span>
+    </div>
+    <div class="key-row">
+      <span class="keys"><kbd>&lt;leader&gt;</kbd><kbd>s</kbd><kbd>.</kbd></span>
+      <span class="desc">Search recent files</span>
+    </div>
+    <div class="key-row">
+      <span class="keys"><kbd>&lt;leader&gt;</kbd><kbd>s</kbd><kbd>c</kbd></span>
+      <span class="desc">Search commands</span>
+    </div>
+    <div class="key-row">
+      <span class="keys"><kbd>&lt;leader&gt;</kbd><kbd>s</kbd><kbd>n</kbd></span>
+      <span class="desc">Search Neovim config files</span>
+    </div>
+    <div class="key-row">
+      <span class="keys"><kbd>&lt;leader&gt;</kbd><kbd>&lt;leader&gt;</kbd></span>
+      <span class="desc">Find buffers</span>
+    </div>
+    <div class="key-row">
+      <span class="keys"><kbd>&lt;leader&gt;</kbd><kbd>/</kbd></span>
+      <span class="desc">Fuzzy search in current buffer</span>
+    </div>
+    <div class="key-row">
+      <span class="keys"><kbd>&lt;leader&gt;</kbd><kbd>s</kbd><kbd>/</kbd></span>
+      <span class="desc">Grep in open files</span>
+    </div>
+  </div>
+
+  <div class="keys-group">
+    <h4>Git &nbsp;&nbsp;<code>&lt;leader&gt;g</code> and <code>&lt;leader&gt;h</code></h4>
+    <div class="key-row">
+      <span class="keys"><kbd>&lt;leader&gt;</kbd><kbd>g</kbd><kbd>s</kbd></span>
+      <span class="desc">Git status</span>
+    </div>
+    <div class="key-row">
+      <span class="keys"><kbd>&lt;leader&gt;</kbd><kbd>g</kbd><kbd>l</kbd></span>
+      <span class="desc">Git log</span>
+    </div>
+    <div class="key-row">
+      <span class="keys"><kbd>&lt;leader&gt;</kbd><kbd>g</kbd><kbd>b</kbd></span>
+      <span class="desc">Git branches</span>
+    </div>
+    <div class="key-row">
+      <span class="keys"><kbd>&lt;leader&gt;</kbd><kbd>g</kbd><kbd>d</kbd></span>
+      <span class="desc">Git diff (hunks)</span>
+    </div>
+    <div class="key-row">
+      <span class="keys"><kbd>]</kbd><kbd>c</kbd> / <kbd>[</kbd><kbd>c</kbd></span>
+      <span class="desc">Next / previous git change</span>
+    </div>
+    <div class="key-row">
+      <span class="keys"><kbd>&lt;leader&gt;</kbd><kbd>h</kbd><kbd>s</kbd></span>
+      <span class="desc">Stage hunk</span>
+    </div>
+    <div class="key-row">
+      <span class="keys"><kbd>&lt;leader&gt;</kbd><kbd>h</kbd><kbd>r</kbd></span>
+      <span class="desc">Reset hunk</span>
+    </div>
+    <div class="key-row">
+      <span class="keys"><kbd>&lt;leader&gt;</kbd><kbd>h</kbd><kbd>p</kbd></span>
+      <span class="desc">Preview hunk</span>
+    </div>
+    <div class="key-row">
+      <span class="keys"><kbd>&lt;leader&gt;</kbd><kbd>h</kbd><kbd>b</kbd></span>
+      <span class="desc">Blame line</span>
+    </div>
+    <div class="key-row">
+      <span class="keys"><kbd>&lt;leader&gt;</kbd><kbd>h</kbd><kbd>d</kbd></span>
+      <span class="desc">Diff against index</span>
+    </div>
+    <div class="key-row">
+      <span class="keys"><kbd>&lt;leader&gt;</kbd><kbd>h</kbd><kbd>q</kbd></span>
+      <span class="desc">Hunk quickfix (this file)</span>
+    </div>
+  </div>
+
+  <div class="keys-group">
+    <h4>LSP Actions &nbsp;&nbsp;<code>gr</code></h4>
+    <div class="key-row">
+      <span class="keys"><kbd>g</kbd><kbd>r</kbd><kbd>n</kbd></span>
+      <span class="desc">Rename symbol</span>
+    </div>
+    <div class="key-row">
+      <span class="keys"><kbd>g</kbd><kbd>r</kbd><kbd>a</kbd></span>
+      <span class="desc">Code action (normal + visual)</span>
+    </div>
+    <div class="key-row">
+      <span class="keys"><kbd>g</kbd><kbd>r</kbd><kbd>D</kbd></span>
+      <span class="desc">Goto declaration</span>
+    </div>
+    <div class="key-row">
+      <span class="keys"><kbd>g</kbd><kbd>r</kbd><kbd>d</kbd></span>
+      <span class="desc">Goto definition</span>
+    </div>
+    <div class="key-row">
+      <span class="keys"><kbd>g</kbd><kbd>r</kbd><kbd>r</kbd></span>
+      <span class="desc">References</span>
+    </div>
+    <div class="key-row">
+      <span class="keys"><kbd>g</kbd><kbd>r</kbd><kbd>i</kbd></span>
+      <span class="desc">Implementations</span>
+    </div>
+    <div class="key-row">
+      <span class="keys"><kbd>g</kbd><kbd>r</kbd><kbd>t</kbd></span>
+      <span class="desc">Type definition</span>
+    </div>
+    <div class="key-row">
+      <span class="keys"><kbd>g</kbd><kbd>O</kbd></span>
+      <span class="desc">Document symbols</span>
+    </div>
+    <div class="key-row">
+      <span class="keys"><kbd>g</kbd><kbd>W</kbd></span>
+      <span class="desc">Workspace symbols</span>
+    </div>
+    <div class="key-row">
+      <span class="keys"><kbd>&lt;leader&gt;</kbd><kbd>t</kbd><kbd>h</kbd></span>
+      <span class="desc">Toggle inlay hints</span>
+    </div>
+    <div class="key-row">
+      <span class="keys"><kbd>&lt;leader&gt;</kbd><kbd>t</kbd><kbd>s</kbd></span>
+      <span class="desc">Toggle semantic tokens</span>
+    </div>
+  </div>
+
+  <div class="keys-group">
+    <h4>Debugging &nbsp;&nbsp;<code>&lt;leader&gt;b</code> / function keys</h4>
+    <div class="key-row">
+      <span class="keys"><kbd>F5</kbd></span>
+      <span class="desc">Start / continue debugging</span>
+    </div>
+    <div class="key-row">
+      <span class="keys"><kbd>F1</kbd></span>
+      <span class="desc">Step into</span>
+    </div>
+    <div class="key-row">
+      <span class="keys"><kbd>F2</kbd></span>
+      <span class="desc">Step over</span>
+    </div>
+    <div class="key-row">
+      <span class="keys"><kbd>F3</kbd></span>
+      <span class="desc">Step out</span>
+    </div>
+    <div class="key-row">
+      <span class="keys"><kbd>F7</kbd></span>
+      <span class="desc">Toggle DAP UI</span>
+    </div>
+    <div class="key-row">
+      <span class="keys"><kbd>&lt;leader&gt;</kbd><kbd>b</kbd></span>
+      <span class="desc">Toggle breakpoint</span>
+    </div>
+    <div class="key-row">
+      <span class="keys"><kbd>&lt;leader&gt;</kbd><kbd>B</kbd></span>
+      <span class="desc">Set conditional breakpoint</span>
+    </div>
+  </div>
+
+  <div class="keys-group">
+    <h4>Windows &amp; General</h4>
+    <div class="key-row">
+      <span class="keys"><kbd>&lt;C-h/j/k/l&gt;</kbd></span>
+      <span class="desc">Move focus between windows</span>
+    </div>
+    <div class="key-row">
+      <span class="keys"><kbd>&lt;Esc&gt;</kbd></span>
+      <span class="desc">Clear search highlight</span>
+    </div>
+    <div class="key-row">
+      <span class="keys"><kbd>&lt;leader&gt;</kbd><kbd>f</kbd></span>
+      <span class="desc">Format buffer (async)</span>
+    </div>
+    <div class="key-row">
+      <span class="keys"><kbd>&lt;leader&gt;</kbd><kbd>q</kbd></span>
+      <span class="desc">Open diagnostic quickfix list</span>
+    </div>
+    <div class="key-row">
+      <span class="keys"><kbd>&lt;leader&gt;</kbd><kbd>e</kbd></span>
+      <span class="desc">Quit Neovim</span>
+    </div>
+    <div class="key-row">
+      <span class="keys"><kbd>\</kbd></span>
+      <span class="desc">File explorer (Snacks)</span>
+    </div>
+    <div class="key-row">
+      <span class="keys"><kbd>&lt;Esc&gt;&lt;Esc&gt;</kbd></span>
+      <span class="desc">Exit terminal mode</span>
+    </div>
+    <div class="key-row">
+      <span class="keys"><kbd>&lt;M-Space&gt;</kbd></span>
+      <span class="desc">Show/hide completion menu + docs</span>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════ -->
+<!-- LANGUAGES                                               -->
+<!-- ═══════════════════════════════════════════════════════ -->
+<div class="spacer-lg"></div>
+
+<section class="section" id="languages">
+  <div class="section-bar">
+    <span class="count">05</span>
+    <span class="label">Languages</span>
+  </div>
+
+  <h2>Language profiles</h2>
+  <p class="lead">
+    Each profile declares filetypes, LSP servers, formatters, linters, Treesitter parsers, DAP adapters, and Mason packages. Tool adapters read from this catalog.
+  </p>
+
+  <div class="lang-grid">
+    <div class="lang-card">
+      <div class="lang-name">lua</div>
+      <div class="lang-tools">
+        <span>lua_ls</span> <span>stylua</span> <span>luacheck</span><br>
+        <span>lua</span> <span>luadoc</span>
+      </div>
+    </div>
+    <div class="lang-card">
+      <div class="lang-name">python</div>
+      <div class="lang-tools">
+        <span>ty</span> <span>ruff</span><br>
+        <span>python</span>
+      </div>
+    </div>
+    <div class="lang-card">
+      <div class="lang-name">rust</div>
+      <div class="lang-tools">
+        <span>rust_analyzer</span> <span>rustfmt</span><br>
+        <span>rust</span>
+      </div>
+    </div>
+    <div class="lang-card">
+      <div class="lang-name">shell</div>
+      <div class="lang-tools">
+        <span>shfmt</span> <span>shellcheck</span><br>
+        <span>bash</span>
+      </div>
+    </div>
+    <div class="lang-card">
+      <div class="lang-name">markdown</div>
+      <div class="lang-tools">
+        <span>rumdl</span> <span>rumdl</span><br>
+        <span>markdown</span> <span>markdown_inline</span>
+      </div>
+    </div>
+    <div class="lang-card">
+      <div class="lang-name">json / yaml</div>
+      <div class="lang-tools">
+        <span>oxfmt</span><br>
+        <span>json</span> <span>yaml</span>
+      </div>
+    </div>
+    <div class="lang-card">
+      <div class="lang-name">toml</div>
+      <div class="lang-tools">
+        <span>tombi</span> <span>tombi</span><br>
+        <span>toml</span>
+      </div>
+    </div>
+    <div class="lang-card">
+      <div class="lang-name">web</div>
+      <div class="lang-tools">
+        <span>tsc</span> <span>oxfmt</span><br>
+        <span>html</span> <span>javascript</span> <span>typescript</span>
+      </div>
+    </div>
+    <div class="lang-card">
+      <div class="lang-name">go</div>
+      <div class="lang-tools">
+        <span>gopls</span> <span>delve</span><br>
+        <span>go</span> <span>gomod</span> <span>gowork</span>
+      </div>
+    </div>
+    <div class="lang-card">
+      <div class="lang-name">c / cpp</div>
+      <div class="lang-tools">
+        <span>clangd</span><br>
+        <span>c</span> <span>cpp</span>
+      </div>
+    </div>
+    <div class="lang-card">
+      <div class="lang-name">nvim</div>
+      <div class="lang-tools">
+        <span>vim</span> <span>vimdoc</span> <span>query</span> <span>diff</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="callout">
+    <p><strong>Adding a language:</strong> create <code>lua/custom/languages.lua</code> and call <code>require("catalog").register { ... }</code>. It loads automatically after the built-in profiles, before any tool adapter reads the catalog.</p>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════ -->
+<!-- COMMANDS                                                -->
+<!-- ═══════════════════════════════════════════════════════ -->
+<div class="spacer-lg"></div>
+
+<section class="section" id="commands">
+  <div class="section-bar">
+    <span class="count">06</span>
+    <span class="label">Commands</span>
+  </div>
+
+  <h2>User commands</h2>
+  <p class="lead">
+    Key commands for managing plugins, tools, and Treesitter parsers.
+  </p>
+
+  <details open>
+    <summary>:Tools [status|install|update] [profile]</summary>
+    <div class="detail-body">
+      <p>Manage Mason tool packages per language profile or globally.</p>
+      <ul>
+        <li><code>:Tools</code> — show status of all tools</li>
+        <li><code>:Tools install python</code> — install tools for one profile</li>
+        <li><code>:Tools update</code> — update all installed tools</li>
+        <li><code>:Tools status rust</code> — check Rust toolchain status</li>
+      </ul>
+    </div>
+  </details>
+
+  <details>
+    <summary>:InstallParsers</summary>
+    <div class="detail-body">
+      <p>Install all Treesitter parsers declared in the language catalog. Nothing is downloaded during startup — this command must be run explicitly.</p>
+    </div>
+  </details>
+
+  <details>
+    <summary>:Mason</summary>
+    <div class="detail-body">
+      <p>Open the Mason UI for browsing and installing LSP servers, formatters, linters, and DAP adapters. Press <code>g?</code> for help within the menu.</p>
+    </div>
+  </details>
+
+  <details>
+    <summary>:checkhealth</summary>
+    <div class="detail-body">
+      <p>Run Neovim's health check. The custom <code>kickstart/health.lua</code> verifies external dependencies (git, make, unzip, rg) and reports system information.</p>
+    </div>
+  </details>
+
+  <details>
+    <summary>Plugin management (vim.pack)</summary>
+    <div class="detail-body">
+      <ul>
+        <li><code>:lua vim.pack.update()</code> — update all plugins</li>
+        <li><code>:lua vim.pack.update(nil, { offline = true })</code> — inspect plugin state without network</li>
+      </ul>
+    </div>
+  </details>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════ -->
+<!-- DARK FOOTER BAND                                       -->
+<!-- ═══════════════════════════════════════════════════════ -->
+<div class="dark-band">
+  <div class="inner">
+    <h2>Design principles</h2>
+    <p class="lead">The decisions that shaped this configuration.</p>
+
+    <div class="dark-cards">
+      <div class="dark-card">
+        <h4>No network at startup</h4>
+        <p>Nothing is downloaded during startup or editing. Treesitter parsers, Mason tools, and plugin updates are all explicit commands.</p>
+      </div>
+      <div class="dark-card">
+        <h4>Catalog-driven tooling</h4>
+        <p>Language metadata lives in one place. LSP, formatting, linting, Treesitter, and DAP all read from the same catalog — no duplication.</p>
+      </div>
+      <div class="dark-card">
+        <h4>Deferred by default</h4>
+        <p>Expensive plugins stay off the runtimepath until needed. DAP, LuaSnip, blink.cmp, and gitsigns never touch startup.</p>
+      </div>
+    </div>
+
+    <div class="dark-cards">
+      <div class="dark-card">
+        <h4>Descriptor registry</h4>
+        <p>Plugins register metadata at import. A single <code>flush()</code> + <code>wire()</code> cycle handles all activation — eager first, deferred on trigger.</p>
+      </div>
+      <div class="dark-card">
+        <h4>Extension contract</h4>
+        <p>Add plugins via <code>lua/custom/plugins/</code> — explicit requires, no directory scanning. Add languages via <code>lua/custom/languages.lua</code>.</p>
+      </div>
+      <div class="dark-card">
+        <h4>Format-on-save opt-in</h4>
+        <p>Each language profile opts into format-on-save individually. Shell doesn't auto-format; Lua, Python, Rust, Markdown, JSON, TOML, and Web do.</p>
+      </div>
+    </div>
+
+    <div class="footer-line">
+      <p>Kickstart Modular — Neovim Configuration Documentation</p>
+      <a href="https://github.com/nvim-lua/kickstart.nvim">Based on kickstart.nvim ↗</a>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════ -->
+<!-- JAVASCRIPT                                              -->
+<!-- ═══════════════════════════════════════════════════════ -->
+<script>
+  // Tab switching
+  document.querySelectorAll('.tab-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const tab = btn.dataset.tab;
+      btn.closest('.section').querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      btn.closest('.section').querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+      btn.classList.add('active');
+      btn.closest('.section').querySelector(`[data-panel="${tab}"]`).classList.add('active');
+    });
+  });
+
+  // Active nav pill on scroll
+  const sections = document.querySelectorAll('section[id]');
+  const navLinks = document.querySelectorAll('nav .nav-pills a');
+
+  const observer = new IntersectionObserver(entries => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        navLinks.forEach(link => {
+          link.classList.toggle('active', link.getAttribute('href') === `#${entry.target.id}`);
+        });
+      }
+    });
+  }, { rootMargin: '-80px 0px -60% 0px' });
+
+  sections.forEach(section => observer.observe(section));
+</script>
+
+</body>
+</html>
