@@ -73,7 +73,7 @@
     list-style: none;
   }
 
-  nav .nav-pills a {
+  :where(nav .nav-pills) a {
     display: inline-flex;
     align-items: center;
     height: 28px;
@@ -87,7 +87,7 @@
     transition: background 0.15s, color 0.15s;
   }
 
-  nav .nav-pills a:hover, nav .nav-pills a.active {
+  :where(nav .nav-pills) a:hover, :where(nav .nav-pills) a.active {
     background: var(--surface-strong);
     color: var(--charcoal);
   }
@@ -140,7 +140,7 @@
     color: var(--ink-muted);
     text-decoration: none;
   }
-  .hero .meta a:hover { text-decoration: underline; }
+  .hero a:hover { text-decoration: underline; }
 
   /* ── Section chrome ──────────────────────────────────── */
   .section {
@@ -226,8 +226,9 @@
     font-size: 13px;
     line-height: 1.9;
     color: var(--ink);
-    margin-bottom: 32px;
+    margin: 0 0 32px;
     overflow-x: auto;
+    white-space: pre;
   }
 
   .file-tree .dir { color: var(--charcoal); font-weight: 600; }
@@ -434,7 +435,7 @@
     line-height: 1.4;
   }
 
-  .key-row .desc {
+  .key-row span.desc {
     font-size: 14px;
     color: var(--ink-muted);
   }
@@ -608,7 +609,7 @@
     border-top: 1px solid var(--hairline-dark);
   }
 
-  .dark-band .footer-line p {
+  :where(.dark-band) .footer-line p {
     font-size: 13px;
     color: var(--ink-faint);
     margin: 0;
@@ -754,13 +755,13 @@
   }
 </style>
 </head>
-<body>
+<body id="top">
 
 <!-- ═══════════════════════════════════════════════════════ -->
 <!-- NAVIGATION                                              -->
 <!-- ═══════════════════════════════════════════════════════ -->
 <nav>
-  <a href="#" class="wordmark">NVIM <span>—</span> MODULAR</a>
+  <a href="#top" class="wordmark">NVIM <span>—</span> MODULAR</a>
   <ul class="nav-pills">
     <li><a href="#overview">Overview</a></li>
     <li><a href="#architecture">Architecture</a></li>
@@ -883,7 +884,7 @@
   </div>
 
   <h3>File tree</h3>
-  <div class="file-tree">
+  <pre class="file-tree">
 <span class="dir">~/.config/nvim/</span>
 ├── init.lua                          <span class="comment">— entry point</span>
 ├── <span class="dir">lua/</span>
@@ -918,7 +919,7 @@
 │   │   └── languages.lua             <span class="comment">— optional user language profiles</span>
 │   └── <span class="dir">kickstart/</span>
 │       └── health.lua                <span class="comment">— :checkhealth integration</span>
-  </div>
+</pre>
 
   <h3>Plugin lifecycle</h3>
   <p>Each plugin module registers a <em>descriptor</em> — pure metadata with no side effects at import time. The registry then flushes all specs into <code>vim.pack</code> in one batch, activates eager plugins in registration order, and wires autocmd/key/cmd triggers for deferred plugins.</p>
@@ -959,9 +960,9 @@
   </p>
 
   <div class="tabs">
-    <button class="tab-btn active" data-tab="all">All</button>
-    <button class="tab-btn" data-tab="eager">Eager</button>
-    <button class="tab-btn" data-tab="deferred">Deferred</button>
+    <button type="button" class="tab-btn active" data-tab="all">All</button>
+    <button type="button" class="tab-btn" data-tab="eager">Eager</button>
+    <button type="button" class="tab-btn" data-tab="deferred">Deferred</button>
   </div>
 
   <div class="tab-panel active" data-panel="all">
@@ -1561,8 +1562,12 @@
   document.querySelectorAll('.tab-btn').forEach(btn => {
     btn.addEventListener('click', () => {
       const tab = btn.dataset.tab;
-      btn.closest('.section').querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-      btn.closest('.section').querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+      btn.closest('.section').querySelectorAll('.tab-btn').forEach(b => {
+        b.classList.remove('active');
+      });
+      btn.closest('.section').querySelectorAll('.tab-panel').forEach(p => {
+        p.classList.remove('active');
+      });
       btn.classList.add('active');
       btn.closest('.section').querySelector(`[data-panel="${tab}"]`).classList.add('active');
     });
@@ -1582,7 +1587,9 @@
     });
   }, { rootMargin: '-80px 0px -60% 0px' });
 
-  sections.forEach(section => observer.observe(section));
+  sections.forEach(section => {
+    observer.observe(section);
+  });
 </script>
 
 </body>
