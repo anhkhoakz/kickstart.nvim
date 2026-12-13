@@ -10,7 +10,7 @@ plugins.register("lint", {
   spec = { "https://github.com/mfussenegger/nvim-lint" },
   setup = function()
     local configured = false
-    local function try_lint()
+    local function try_lint(args)
       local lint = require("lint")
       if not configured then
         configured = true
@@ -19,8 +19,9 @@ plugins.register("lint", {
       end
       -- Only run the linter in buffers that you can modify in order to
       -- avoid superfluous noise, notably within the handy LSP pop-ups that
-      -- describe the hovered symbol using Markdown.
-      if vim.bo.modifiable then
+      -- describe the hovered symbol using Markdown. Large buffers skip
+      -- linting entirely (centralized policy — see `core.largefile`).
+      if vim.bo[args.buf].modifiable and not require("core.largefile").is_large(args.buf) then
         lint.try_lint()
       end
     end

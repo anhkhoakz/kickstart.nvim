@@ -37,4 +37,9 @@ require("kickstart.plugins.autopairs")
 -- `lua/custom/plugins/init.lua` for the extension contract.
 require("custom.plugins")
 
+-- Large-file policy: its BufReadPre/BufReadPost/BufWritePost gates must
+-- exist before any descriptor activates on the read path, so they run
+-- before the feature handlers they guard (treesitter, gitsigns, lint).
+require("core.largefile").setup()
+
 plugins.wire()

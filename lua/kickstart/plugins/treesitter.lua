@@ -12,6 +12,10 @@
 --  plugin/ files register the filetype→parser map and the custom query
 --  predicates, and pull in the `vim.treesitter.*` core (~3 ms) — all needed
 --  only once a buffer with a parser is read.
+--
+--  Large buffers (see `core.largefile`) skip highlighting, folds and
+--  indentation entirely; the plugin stays installed and every normal-sized
+--  buffer keeps the full behavior.
 
 local plugins = require("core.plugins")
 
@@ -37,10 +41,17 @@ local function treesitter_try_attach(buf, language)
   -- Enable syntax highlighting and other treesitter features
   vim.treesitter.start(buf, language)
 
+  -- Buffer-local record that this buffer wants treesitter folds: the fold
+  -- settings themselves are window-local and are kept in sync with the
+  -- displayed buffer by the BufEnter handler below.
+  vim.b[buf].ts_folds = true
+
   -- Enable treesitter based folds
   -- For more info on folds see `:help folds`
-  vim.wo.foldexpr = "v:lua.vim.treesitter.foldexpr()"
-  vim.wo.foldmethod = "expr"
+  if vim.api.nvim_get_current_buf() == buf then
+    vim.wo.foldexpr = "v:lua.vim.treesitter.foldexpr()"
+    vim.wo.foldmethod = "expr"
+  end
   vim.opt.foldenable = true
   vim.opt.foldlevel = 99
   vim.opt.foldlevelstart = 99
@@ -56,9 +67,55 @@ local function treesitter_try_attach(buf, language)
   end
 end
 
+---Large buffers keep filetype detection but skip treesitter (highlighting,
+---folds, indent): parsing a multi-megabyte buffer is the single most
+---expensive thing this config can do to a first screen. See `core.largefile`.
+---@param buf integer
+local function drop_treesitter_state(buf)
+  vim.b[buf].ts_folds = nil
+  -- `vim.treesitter.stop()` is a no-op when the buffer has no highlighter
+  vim.treesitter.stop(buf)
+  -- Window-local fold settings survive a buffer switch: leave a previous
+  -- buffer's treesitter `foldexpr` in place and every fold computation on
+  -- this window would parse the large buffer.
+  if
+    vim.api.nvim_get_current_buf() == buf
+    and vim.wo.foldmethod == "expr"
+    and vim.wo.foldexpr:find("vim.treesitter", 1, true)
+  then
+    vim.wo.foldmethod = "manual"
+  end
+  if vim.bo[buf].indentexpr:find("nvim-treesitter", 1, true) then
+    vim.bo[buf].indentexpr = ""
+  end
+end
+
+---Window folds belong to the window, not the buffer: keep them in sync
+---with the buffer being displayed. Entering a treesitter buffer restores
+---its folds when a large buffer dropped them; entering a large buffer
+---drops them so the foldexpr cannot parse it. Both branches are no-ops
+---when the window already agrees, so buffer switches stay cheap.
+---@param buf integer
+local function sync_window_folds(buf)
+  local is_expr = vim.wo.foldmethod == "expr" and vim.wo.foldexpr:find("vim.treesitter", 1, true) ~= nil
+  if vim.b[buf].ts_folds then
+    if not is_expr then
+      vim.wo.foldexpr = "v:lua.vim.treesitter.foldexpr()"
+      vim.wo.foldmethod = "expr"
+    end
+  elseif is_expr and require("core.largefile").is_large(buf) then
+    vim.wo.foldmethod = "manual"
+  end
+end
+
 ---@param args table
 local function on_filetype(args)
   local buf, filetype = args.buf, args.match
+
+  if require("core.largefile").is_large(buf) then
+    drop_treesitter_state(buf)
+    return
+  end
 
   local language = vim.treesitter.language.get_lang(filetype)
   if not language then
@@ -107,6 +164,19 @@ plugins.register("treesitter", {
       callback = on_filetype,
     })
 
+    -- Window folds follow the displayed buffer (see `sync_window_folds`):
+    -- this is what restores folds when switching away from a large buffer
+    -- and drops them when switching to one. FileType does not re-fire on a
+    -- plain buffer switch, so folds could not be managed from there.
+    vim.api.nvim_create_autocmd("BufEnter", {
+      group = vim.api.nvim_create_augroup("kickstart-treesitter-folds", { clear = true }),
+      callback = function(args)
+        if vim.api.nvim_get_current_buf() == args.buf then
+          sync_window_folds(args.buf)
+        end
+      end,
+    })
+
     -- Activation may have happened *during* this buffer's FileType event
     -- (FileType trigger), which the autocmd above just missed — attach now.
     local buf = vim.api.nvim_get_current_buf()
@@ -114,6 +184,28 @@ plugins.register("treesitter", {
     if ft ~= "" then
       on_filetype({ buf = buf, match = ft })
     end
+
+    -- Large-file policy (see `core.largefile`): a buffer that crosses a
+    -- threshold loses treesitter; a reload that shrinks it back gets it
+    -- again. FileType does not re-fire on a plain reload, so restoration
+    -- cannot rely on the autocmd above.
+    local largefile = require("core.largefile")
+    largefile.on_reduce(drop_treesitter_state)
+    largefile.on_restore(function(restored_buf)
+      -- Already attached (no-op guard: `on_restore` only runs on a real
+      -- large→normal transition, but keep the callback idempotent).
+      if vim.b[restored_buf].ts_folds then
+        return
+      end
+      local restored_ft = vim.bo[restored_buf].filetype
+      if restored_ft == "" then
+        return
+      end
+      local language = vim.treesitter.language.get_lang(restored_ft)
+      if language then
+        treesitter_try_attach(restored_buf, language)
+      end
+    end)
   end,
 })
 

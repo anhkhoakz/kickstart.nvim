@@ -54,6 +54,22 @@ plugins.register("mini", {
 
     -- ... and there is more!
     --  Check out: https://github.com/nvim-mini/mini.nvim
+
+    -- Buffer-local large-file indicator (see `core.largefile`): appended to
+    -- the file-info section only while the *current* buffer is large, so a
+    -- normal buffer never shows it and the text always describes the buffer
+    -- the statusline is reporting on.
+    local fileinfo = statusline.section_fileinfo
+    ---@diagnostic disable-next-line: duplicate-set-field
+    statusline.section_fileinfo = function(args)
+      local info = fileinfo(args)
+      local reduced = vim.b.largefile_reduced
+      if not reduced then
+        return info
+      end
+      local tag = ("[large: %s]"):format(table.concat(reduced, ", "))
+      return info ~= "" and (info .. " " .. tag) or tag
+    end
   end,
 })
 

@@ -9,6 +9,11 @@
 -- the real configuration is built by our setup below, which the registry runs
 -- immediately after — still before the buffer's BufReadPost attaches signs.
 -- `BufWritePost` covers buffers created without a read (`:enew` then `:w`).
+--
+-- Attachment goes through the centralized large-file policy (see
+-- `core.largefile`): gitsigns has no per-buffer filter of its own, so
+-- `auto_attach = false` keeps its own attach autocmds quiet and the gate
+-- below replays the very same triggers through the policy.
 
 local plugins = require("core.plugins")
 
@@ -18,7 +23,36 @@ plugins.register("gitsigns", {
   events = { "BufReadPre", "BufNewFile", "BufWritePost" },
   setup = function()
     local gitsigns = require("gitsigns")
+    local largefile = require("core.largefile")
+
+    -- gitsigns' attach triggers, replayed through the large-file gate.
+    -- Registered in a group of its own so gitsigns' internal autocmds stay
+    -- untouched. `vimgrep_running` mirrors gitsigns' own guard: buffers
+    -- created while a vimgrep populates the quickfix list are not attached.
+    local vimgrep_running = false
+    local gate = vim.api.nvim_create_augroup("gitsigns-largefile-gate", { clear = true })
+    vim.api.nvim_create_autocmd({ "BufFilePost", "BufRead", "BufNewFile", "BufWritePost" }, {
+      group = gate,
+      desc = "Gitsigns: attach (large-file gated)",
+      callback = function(args)
+        if vimgrep_running or largefile.is_large(args.buf) then
+          return
+        end
+        gitsigns.attach({ bufnr = args.buf, trigger = args.event })
+      end,
+    })
+    vim.api.nvim_create_autocmd({ "QuickFixCmdPre", "QuickFixCmdPost" }, {
+      group = gate,
+      pattern = "*vimgrep*",
+      desc = "Gitsigns: disable attach during vimgrep",
+      callback = function(args)
+        vimgrep_running = args.event == "QuickFixCmdPre"
+      end,
+    })
+
     gitsigns.setup({
+      -- Attach is gated above instead of by gitsigns' own autocmds.
+      auto_attach = false,
       signs = {
         add = { text = "+" }, ---@diagnostic disable-line: missing-fields
         change = { text = "~" }, ---@diagnostic disable-line: missing-fields
@@ -97,6 +131,23 @@ plugins.register("gitsigns", {
         vim.keymap.set({ "o", "x" }, "ih", gitsigns.select_hunk, { desc = "text object [i]nside [h]unk", buf = bufnr })
       end,
     })
+
+    -- With `auto_attach = false` gitsigns skips its own "attach to already
+    -- open buffers" pass — replay it through the gate so activation from a
+    -- `BufWritePost`/`BufNewFile` trigger (whose event has already passed
+    -- by the time this setup runs) still attaches the current buffer.
+    for _, buf in ipairs(vim.api.nvim_list_bufs()) do
+      if vim.api.nvim_buf_is_loaded(buf) and vim.api.nvim_buf_get_name(buf) ~= "" and not largefile.is_large(buf) then
+        gitsigns.attach({ bufnr = buf, trigger = "setup" })
+      end
+    end
+
+    -- A buffer that crosses a threshold mid-session loses its signs; if it
+    -- shrinks back below it, the gate above re-attaches it on the next
+    -- read/write (no separate restore callback needed).
+    largefile.on_reduce(function(buf)
+      gitsigns.detach(buf)
+    end)
   end,
 })
 

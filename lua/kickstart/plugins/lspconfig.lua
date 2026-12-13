@@ -81,10 +81,22 @@ local servers = {
   },
 }
 
--- Filled by the `mason` descriptor's setup below: `mason-lspconfig` maps
--- nvim-lspconfig server names to mason.nvim package names (e.g. lua_ls <->
--- lua-language-server) and needs its plugin loaded first.
+-- mason-lspconfig's map from nvim-lspconfig server names to mason.nvim
+-- package names (e.g. lua_ls <-> lua-language-server). Only tool management
+-- needs it (`:Tools`, `:MasonTools*`, the ensure list) — never the first
+-- buffer — so it is filled lazily on first use instead of during startup.
 local lspconfig_to_package = {}
+
+---@return table<string, string> lspconfig server name -> mason package name
+local function package_map()
+  if next(lspconfig_to_package) == nil then
+    local ok, mlsp = pcall(require, "mason-lspconfig")
+    if ok then
+      lspconfig_to_package = mlsp.get_mappings().lspconfig_to_package or {}
+    end
+  end
+  return lspconfig_to_package
+end
 
 ---Every catalog tool package (formatters, linters, DAP adapters) plus the
 ---mason package behind each catalog LSP server. Nothing is installed or
@@ -104,7 +116,7 @@ local function build_ensure_installed()
     add_tool(package_name)
   end
   for _, server in ipairs(catalog.lsp_servers()) do
-    add_tool(lspconfig_to_package[server])
+    add_tool(package_map()[server])
   end
   for _, adapter in ipairs(catalog.dap_adapters()) do
     add_tool(adapter)
@@ -126,7 +138,7 @@ local function profile_tools(profile)
     add(item)
   end
   for _, server in ipairs(profile.lsp or {}) do
-    add(lspconfig_to_package[server])
+    add(package_map()[server])
   end
   for _, item in ipairs(profile.dap or {}) do
     add(item)
@@ -409,46 +421,76 @@ plugins.register("lsp", {
   end,
 })
 
--- The mason toolchain is deferred: nothing in it is needed before the UI is
--- up, and `:Mason` / `:Tools` are stubbed in the meantime so the first
--- invocation loads it and then replays.
+-- The mason toolchain is split into two independently initialized components.
 --
--- Two triggers, both required:
---   * `BufReadPre` — `mason.setup()` prepends mason's bin directory to
---     `$PATH`, and `nvim <file>` reads its first buffer *before* VimEnter.
---     LSP clients spawn on FileType (also before VimEnter), so without this
---     trigger mason-installed servers (lua-language-server, …) would not be
---     executable when the first buffer attaches.
---   * `VimEnter` — plain `nvim` sessions that read no file still get the
---     toolchain (and `$PATH`) for later `:e` / `:LspStart`.
--- Either way our trigger runs before mason-tool-installer's own plugin/
--- VimEnter handler (registered at flush, during init), so
--- `run_on_start = false` is in force by the time that handler runs.
+-- Essential first-buffer component — the `mason` descriptor below:
+--   * `mason.nvim` + `mason-lspconfig.nvim`.
+--   * `mason.setup()` prepends mason's bin directory to `$PATH`.
+--   * Two triggers, both required:
+--       - `BufReadPre` — `nvim <file>` reads its first buffer *before*
+--         VimEnter, and LSP clients spawn on FileType (also before VimEnter),
+--         so without this trigger mason-installed servers
+--         (lua-language-server, …) would not be executable when the first
+--         buffer attaches.
+--       - `VimEnter` — plain `nvim` sessions that read no file still get the
+--         toolchain (and `$PATH`) for later `:e` / `:LspStart`.
+--   * Already-installed servers are discovered and started by the eager `lsp`
+--     descriptor via `vim.lsp.enable` — no registry sync is on that path.
+--
+-- Deferred maintenance component — the `mason-tools` descriptor further
+-- below: mason-tool-installer, its install checks, and the `:Tools` command.
+-- Nothing there is needed before the UI is up, so it activates on first use.
+--
+-- `:Mason` is stubbed in the meantime so the first invocation loads mason and
+-- then replays.
 plugins.register("mason", {
   spec = {
     "https://github.com/mason-org/mason.nvim",
     "https://github.com/mason-org/mason-lspconfig.nvim",
-    "https://github.com/WhoIsSethDaniel/mason-tool-installer.nvim",
   },
   events = { "BufReadPre", "VimEnter" },
   cmds = {
     { name = "Mason" },
-    { name = "Tools", nargs = "*", complete = tools_complete },
   },
   setup = function()
     -- Automatically install LSPs and related tools to stdpath for Neovim
     require("mason").setup({})
 
     -- Translates between nvim-lspconfig server names and mason.nvim package names
-    -- (e.g. lua_ls <-> lua-language-server)
+    -- (e.g. lua_ls <-> lua-language-server). `automatic_enable = false` keeps
+    -- server startup under the catalog-driven `lsp` descriptor; this call only
+    -- registers the name maps and `:LspInstall`/`:LspUninstall`.
     require("mason-lspconfig").setup({
-      -- Change this to true if you want to automatically enable servers that are
-      -- installed manually (e.g. via :Mason / :MasonInstall)
       automatic_enable = false,
     })
+  end,
+})
 
-    lspconfig_to_package = require("mason-lspconfig").get_mappings().lspconfig_to_package
-
+-- Deferred maintenance component: mason-tool-installer and the catalog
+-- `:Tools` command. Nothing here is needed before the UI is up, so it
+-- activates on first use. `defer_register` keeps the spec off 'runtimepath'
+-- entirely until then, which also keeps the plugin's own VimEnter install
+-- check from ever registering at startup.
+--
+-- Its commands (`:Tools`, `:MasonTools*`) are stubbed meanwhile; the first
+-- invocation loads the component and replays the command. `deps = { "mason" }`
+-- guarantees `mason.setup()` (registry sources, `$PATH`) has run first, even
+-- when activation precedes VimEnter (e.g. `nvim -c 'Tools status'`).
+plugins.register("mason-tools", {
+  spec = {
+    "https://github.com/WhoIsSethDaniel/mason-tool-installer.nvim",
+  },
+  deps = { "mason" },
+  defer_register = true,
+  cmds = {
+    { name = "Tools", nargs = "*", complete = tools_complete },
+    { name = "MasonToolsUpdate" },
+    { name = "MasonToolsUpdateSync" },
+    { name = "MasonToolsInstall" },
+    { name = "MasonToolsInstallSync" },
+    { name = "MasonToolsClean" },
+  },
+  setup = function()
     require("mason-tool-installer").setup({
       ensure_installed = build_ensure_installed(),
       run_on_start = false,
